@@ -385,3 +385,7 @@ body #todayPop .sm summary:hover{background:var(--hover);color:var(--fg)}
 .w.brk .wh{border-bottom:0;height:100%;color:var(--mut)}
 .w.brk .brl{flex:1;font-size:.82rem;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .w.brk:hover{border-color:var(--accent-line);background:rgba(31,116,201,.04)}
+.brk-hide{display:inline-flex;align-items:center;gap:.25rem;font-size:.8rem;color:var(--mut);cursor:pointer;user-select:none;margin-left:auto}
+.brk-hide input{margin:0;cursor:pointer}
+body.brk-hidden .w.brk,body.brk-hidden .w.brk:hover{border-color:transparent;background:transparent}
+body.brk-hidden .w.brk .wh{visibility:hidden}

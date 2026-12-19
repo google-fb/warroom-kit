@@ -44,11 +44,12 @@ const addMenu=document.getElementById("addMenu");
 let addKind="img",addTo="canvas";
 function openAdd(btn,onlyCanvas){
   const rows=[["img",icon("image")+" 圖片","PNG、JPG、GIF、SVG"],["html",icon("web")+" HTML 檔案","報告、圖表頁"],["url",icon("link")+" HTML 網址","有些網站不允許被內嵌，會顯示空白"],["md",icon("file")+" Markdown 卡","筆記、清單、表格；待辦可直接勾"]];
-  const brk=onlyCanvas?"":`<div class="arow"><span title="插在卡片底下，後面的卡從新的一排開始；拖左邊把手可移到別張卡底下">${icon("down")} 空白排</span><button data-k="brk" data-to="page">放到頁面</button></div>`;
+  const brk=onlyCanvas?"":`<div class="arow"><span title="插在卡片底下，後面的卡從新的一排開始；拖左邊把手可移到別張卡底下">${icon("down")} 空白排</span><label class="brk-hide" title="隱藏空白排的把手和 ×，畫面比較乾淨（空白排還在）"><input type="checkbox"${document.body.classList.contains("brk-hidden")?" checked":""}> 隱藏</label><button data-k="brk" data-to="page">放到頁面</button></div>`;
   addMenu.innerHTML=`<h3>新增</h3>`+rows.map(([k,l,h])=>`<div class="arow"><span title="${h}">${l}</span>${onlyCanvas?"":`<button data-k="${k}" data-to="page">放到頁面</button>`}<button data-k="${k}" data-to="canvas">放到畫布</button></div>`).join("")+brk;
   const r=btn.getBoundingClientRect();addMenu.classList.add("open");
   addMenu.style.top=(r.bottom+6)+"px";addMenu.style.left=Math.max(8,Math.min(innerWidth-addMenu.offsetWidth-8,r.right-addMenu.offsetWidth))+"px";
 }
+addMenu.addEventListener("change",e=>{if(e.target.closest(".brk-hide"))setBrkHide(e.target.checked)});
 addMenu.addEventListener("click",async e=>{e.stopPropagation();const b=e.target.closest("button");if(!b)return;
   addMenu.classList.remove("open");addKind=b.dataset.k;addTo=b.dataset.to;
   if(addKind==="brk"){addBreak();return}

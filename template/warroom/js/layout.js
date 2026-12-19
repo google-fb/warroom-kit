@@ -47,10 +47,14 @@ const isBrk=id=>/^br-[a-z0-9]{1,16}$/.test(id);
 function brkEl(id){
   let el=document.getElementById("w-"+id);if(el)return el;
   el=document.createElement("section");el.className="w brk";el.id="w-"+id;
-  el.innerHTML=`<div class="wh"><span class="grip" title="拖曳：放到哪張卡上，就插在那張卡底下">${icon("grip")}</span><span class="brl">空白排・下面的卡從新的一排開始</span><button class="ib brdel" title="刪除這條空白排（卡片不會被刪）">${icon("x")}</button></div>`;
+  el.innerHTML=`<div class="wh"><span class="grip" title="拖曳：放到哪張卡上，就插在那張卡底下">${icon("grip")}</span><span class="brl">空白排：下面的卡從新的一排開始・按住左邊把手可拖到別張卡底下</span><button class="ib brdel" title="刪除這條空白排（卡片不會被刪）">${icon("x")}</button></div>`;
   grid.appendChild(el);return el;
 }
+/* 隱藏空白排的把手和 ×（R 12-19）：只是看不到，空白排還在、版面不變；存在這台瀏覽器 */
+function setBrkHide(on){if(on)localStorage.setItem("wr.brk.hide","1");else localStorage.removeItem("wr.brk.hide");document.body.classList.toggle("brk-hidden",!!on)}
+setBrkHide(localStorage.getItem("wr.brk.hide")==="1");
 function addBreak(){
+  if(document.body.classList.contains("brk-hidden")){setBrkHide(false);toast("已關掉「隱藏」，新的空白排才看得到、拖得動")}
   /* 插在畫面上最上面那張看得到的卡後面，馬上就看得到；之後拖曳換位置 */
   const hd=document.querySelector("header"),top=hd?hd.getBoundingClientRect().bottom:0;
   const vis=layout.filter(x=>!isBrk(x.id)).map(x=>[x,document.getElementById("w-"+x.id)]).filter(([x,e])=>e&&e.offsetWidth&&e.getBoundingClientRect().bottom>top+8);
