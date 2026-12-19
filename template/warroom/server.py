@@ -146,7 +146,7 @@ def api(op, board=None):
             ok = {c[0] for c in wr.CARDS} | {"img-" + g["id"] for g in s.get("images", [])}
             s.setdefault("ui", {})["layout"] = [
                 {"id": x["id"], "w": int(x["w"]), "h": int(x["h"]), "c": bool(x.get("c"))}
-                for x in op["layout"] if x.get("id") in ok]
+                for x in op["layout"] if x.get("id") in ok or wr.is_brk(x.get("id"))]
         elif kind == "ui":
             ui = s.setdefault("ui", {})
             if "scale" in op or op.get("theme") in ("auto", "light", "dark"):   # 字級、外觀：所有專案共用

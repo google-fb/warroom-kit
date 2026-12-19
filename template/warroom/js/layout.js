@@ -41,21 +41,45 @@ function fitCols(){
   const n=Math.max(1,Math.min(4,Math.floor(grid.clientWidth/(16*16*scale))));
   grid.style.setProperty("--cols",n);
 }
+/* 空白排（R 12-19）：版面裡 id 為 br-xxx 的項目。它橫跨整排，後面的卡一律從它下一排開始排。
+   從右上角「＋ 新增 → 空白排」加入；拖左邊把手放到某張卡上，就插在那張卡後面（底下）；按 × 刪除。 */
+const isBrk=id=>/^br-[a-z0-9]{1,16}$/.test(id);
+function brkEl(id){
+  let el=document.getElementById("w-"+id);if(el)return el;
+  el=document.createElement("section");el.className="w brk";el.id="w-"+id;
+  el.innerHTML=`<div class="wh"><span class="grip" title="拖曳：放到哪張卡上，就插在那張卡底下">${icon("grip")}</span><span class="brl">空白排・下面的卡從新的一排開始</span><button class="ib brdel" title="刪除這條空白排（卡片不會被刪）">${icon("x")}</button></div>`;
+  grid.appendChild(el);return el;
+}
+function addBreak(){
+  /* 插在畫面上最上面那張看得到的卡後面，馬上就看得到；之後拖曳換位置 */
+  const hd=document.querySelector("header"),top=hd?hd.getBoundingClientRect().bottom:0;
+  const vis=layout.filter(x=>!isBrk(x.id)).map(x=>[x,document.getElementById("w-"+x.id)]).filter(([x,e])=>e&&e.offsetWidth&&e.getBoundingClientRect().bottom>top+8);
+  const id="br-"+Date.now().toString(36).slice(-6)+Math.random().toString(36).slice(2,5);
+  const at=vis.length?layout.indexOf(vis[0][0])+1:0;
+  layout.splice(at,0,{id,w:1,h:1,c:false});applyLayout();saveLayout();
+  const el=document.getElementById("w-"+id);
+  if(el){el.scrollIntoView({block:"nearest",behavior:"smooth"});el.classList.remove("hl");void el.offsetWidth;el.classList.add("hl")}
+  toast("已加入空白排：拖左邊把手，放到哪張卡上就插在那張卡底下");
+}
 function mergeLayout(L){
   const out=[],seen=new Set();
   const ALL=DEF.concat(imgDefs());
-  (L||[]).forEach(x=>{const d=ALL.find(z=>z.id===x.id);if(d&&!seen.has(x.id)){seen.add(x.id);out.push({id:x.id,w:+x.w||d.w,h:+x.h||d.h,c:!!x.c})}});
+  (L||[]).forEach(x=>{if(isBrk(x.id)&&!seen.has(x.id)){seen.add(x.id);out.push({id:x.id,w:1,h:1,c:false});return}
+    const d=ALL.find(z=>z.id===x.id);if(d&&!seen.has(x.id)){seen.add(x.id);out.push({id:x.id,w:+x.w||d.w,h:+x.h||d.h,c:!!x.c})}});
   ALL.forEach(d=>{if(!seen.has(d.id))out.push({...d,c:false})});
   return out;
 }
 function applyLayout(){
   const n=cols();
+  layout.forEach(x=>{if(isBrk(x.id))brkEl(x.id)});
+  [...grid.querySelectorAll(":scope > .brk")].forEach(e=>{if(!layout.some(x=>"w-"+x.id===e.id))e.remove()});
   const want=layout.map(x=>"w-"+x.id).filter(i=>document.getElementById(i)),have=[...grid.children].map(e=>e.id);
   const reorder=want.join()!==have.join();
   layout.forEach(x=>{
     const el=document.getElementById("w-"+x.id);
     if(!el)return;
     if(reorder)grid.appendChild(el);
+    if(isBrk(x.id)){el.style.gridColumn="1 / -1";el.style.gridRow="span 1";return}
     el.style.gridColumn="span "+Math.min(x.w,n);
     el.style.gridRow="span "+(x.c?1:x.h);
     el.classList.toggle("col",x.c&&!el.classList.contains("full"));
@@ -71,6 +95,8 @@ grid.addEventListener("click",e=>{
   if(f){setFull(f.closest(".w"));return}
   const rl=e.target.closest(".rl");
   if(rl){reloadFrame(rl.closest(".w").querySelector("iframe"));return}
+  const bd=e.target.closest(".brdel");
+  if(bd){const id=bd.closest(".w").id.slice(2);wrFlip(()=>{layout=layout.filter(z=>z.id!==id);applyLayout()},grid.querySelector(":scope > .w:not(.brk)"));saveLayout();return}
   const del=e.target.closest(".imgdel");
   if(del){const id=del.closest(".w").id.slice(6);ask("移除這張卡？（檔案仍保留在 media 資料夾）",{ok:"移除"}).then(y=>y&&post({op:"imgdel",id}));return}
   const t=e.target.closest(".tg,.wt");if(!t||t.closest(".w.full")||e.target.closest("input"))return;
@@ -120,6 +146,10 @@ grid.addEventListener("pointerdown",e=>{
       if(over===last||performance.now()-lastT<200)return;
       const ox=layout.find(z=>"w-"+z.id===over.id),i=layout.indexOf(x),j=layout.indexOf(ox);
       if(!ox||i===j)return;
+      if(isBrk(x.id)){   // 空白排：插在游標下那張卡的後面（底下）
+        if(isBrk(ox.id)||i===j+1)return;
+        layout.splice(i,1);layout.splice(layout.indexOf(ox)+1,0,x);applyLayout();
+        last=over;lastT=performance.now();return}
       layout.splice(i,1);layout.splice(j,0,x);applyLayout();
       last=over;lastT=performance.now();
     };
@@ -135,7 +165,7 @@ grid.addEventListener("pointerdown",e=>{
     /* 同一排已經滿了還要拉寬：先把同一排的其他卡縮窄（右邊的先、近的先，每張至少留 1 欄），
        讓它們維持並排（R 12-19）；縮到底還不夠才照舊被擠到下一排。拉回來時它們也跟著恢復。 */
     const er=el.getBoundingClientRect(),LW=z=>{const q=layout.find(t=>"w-"+t.id===z.id);return q?Math.min(q.w,n):0};
-    const row=[...grid.children].filter(z=>z.classList.contains("w")&&!z.classList.contains("full")&&z.offsetWidth&&Math.abs(z.getBoundingClientRect().top-er.top)<2);
+    const row=[...grid.children].filter(z=>z.classList.contains("w")&&!z.classList.contains("full")&&!z.classList.contains("brk")&&z.offsetWidth&&Math.abs(z.getBoundingClientRect().top-er.top)<2);
     const free=Math.max(0,n-row.reduce((t,z)=>t+LW(z),0));
     const nbs=row.filter(z=>z!==el).map(z=>({z,l:z.getBoundingClientRect().left,q:layout.find(t=>"w-"+t.id===z.id)})).filter(b=>b.q)
       .sort((a,b)=>((a.l<er.left)-(b.l<er.left))||(a.l<er.left?b.l-a.l:a.l-b.l)).map(b=>({q:b.q,w0:b.q.w,c0:Math.min(b.q.w,n)}));

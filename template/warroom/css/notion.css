@@ -379,3 +379,9 @@ body #todayPop .sm summary:hover{background:var(--hover);color:var(--fg)}
 .zb:disabled{opacity:.35;cursor:default}
 .zb .ic{width:16px;height:16px}
 .mm-h{cursor:grab}.mmap.moving .mm-h{cursor:grabbing}.mmap.moving{box-shadow:0 8px 24px rgba(15,15,15,.18)}
+
+/* 空白排（R 12-19）：橫跨整排的虛線條，後面的卡從下一排開始 */
+.w.brk{background:transparent;border:1px dashed var(--line);box-shadow:none}
+.w.brk .wh{border-bottom:0;height:100%;color:var(--mut)}
+.w.brk .brl{flex:1;font-size:.82rem;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w.brk:hover{border-color:var(--accent-line);background:rgba(31,116,201,.04)}

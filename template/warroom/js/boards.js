@@ -44,12 +44,14 @@ const addMenu=document.getElementById("addMenu");
 let addKind="img",addTo="canvas";
 function openAdd(btn,onlyCanvas){
   const rows=[["img",icon("image")+" 圖片","PNG、JPG、GIF、SVG"],["html",icon("web")+" HTML 檔案","報告、圖表頁"],["url",icon("link")+" HTML 網址","有些網站不允許被內嵌，會顯示空白"],["md",icon("file")+" Markdown 卡","筆記、清單、表格；待辦可直接勾"]];
-  addMenu.innerHTML=`<h3>新增</h3>`+rows.map(([k,l,h])=>`<div class="arow"><span title="${h}">${l}</span>${onlyCanvas?"":`<button data-k="${k}" data-to="page">放到頁面</button>`}<button data-k="${k}" data-to="canvas">放到畫布</button></div>`).join("");
+  const brk=onlyCanvas?"":`<div class="arow"><span title="插在卡片底下，後面的卡從新的一排開始；拖左邊把手可移到別張卡底下">${icon("down")} 空白排</span><button data-k="brk" data-to="page">放到頁面</button></div>`;
+  addMenu.innerHTML=`<h3>新增</h3>`+rows.map(([k,l,h])=>`<div class="arow"><span title="${h}">${l}</span>${onlyCanvas?"":`<button data-k="${k}" data-to="page">放到頁面</button>`}<button data-k="${k}" data-to="canvas">放到畫布</button></div>`).join("")+brk;
   const r=btn.getBoundingClientRect();addMenu.classList.add("open");
   addMenu.style.top=(r.bottom+6)+"px";addMenu.style.left=Math.max(8,Math.min(innerWidth-addMenu.offsetWidth-8,r.right-addMenu.offsetWidth))+"px";
 }
 addMenu.addEventListener("click",async e=>{e.stopPropagation();const b=e.target.closest("button");if(!b)return;
   addMenu.classList.remove("open");addKind=b.dataset.k;addTo=b.dataset.to;
+  if(addKind==="brk"){addBreak();return}
   if(addKind==="md"){   // 先建一張空白卡，再打開編輯區（內容存在專案資料）
     const t=await ask("Markdown 卡標題：",{input:"筆記"});if(t===null)return;
     const r=await post({op:"md",act:"add",title:t.trim()||"筆記",md:"",to:addTo});if(!r.ok)return toast("加入失敗："+await r.text());

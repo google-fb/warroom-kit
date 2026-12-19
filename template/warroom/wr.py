@@ -449,10 +449,15 @@ def add_image(s, title, src_path):
     return iid
 
 
+def is_brk(i):
+    """空白排（頁面上的分隔，後面的卡從新的一排開始）：版面裡 id 為 br-xxx 的項目。"""
+    return isinstance(i, str) and re.fullmatch(r"br-[a-z0-9]{1,16}", i) is not None
+
+
 def layout(s):
     ui = s.setdefault("ui", {})
     okids = set(c[0] for c in CARDS) | set("img-" + g["id"] for g in s.get("images", []))
-    L = [x for x in ui.get("layout", []) if x.get("id") in okids]
+    L = [x for x in ui.get("layout", []) if x.get("id") in okids or is_brk(x.get("id"))]
     have = {x["id"] for x in L}
     L += [{"id": i, "w": w, "h": h, "c": False} for i, w, h in CARDS if i not in have]
     ui["layout"] = L
