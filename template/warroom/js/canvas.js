@@ -76,9 +76,10 @@ cv.addEventListener("pointerdown",e=>{
   const mv=ev=>{
     if(rs){nw=Math.max(60*scale,w0+(ev.clientX-sx)/k);el.style.width=nw+"px";
       if(eh){nh=Math.max(60*scale,h0+(ev.clientY-sy)/k);eh.style.height=nh+"px"}}
-    else if(grp){const ddx=Math.max((ev.clientX-sx)/k,-Math.min(...grp.map(g=>g.l0))),ddy=Math.max((ev.clientY-sy)/k,-Math.min(...grp.map(g=>g.t0)));
+    /* 不再夾在 0 以上（R 12-19：往上拖會卡住）：畫布可以平移，元素放在負座標也拿得回來；CLI 放的元素本來就可能是負的 */
+    else if(grp){const ddx=(ev.clientX-sx)/k,ddy=(ev.clientY-sy)/k;
       grp.forEach(g=>{g.el.style.left=(g.l0+ddx)+"px";g.el.style.top=(g.t0+ddy)+"px"});nl=l0+ddx;nt=t0+ddy}
-    else{nl=Math.max(0,l0+(ev.clientX-sx)/k);nt=Math.max(0,t0+(ev.clientY-sy)/k);el.style.left=nl+"px";el.style.top=nt+"px"}
+    else{nl=l0+(ev.clientX-sx)/k;nt=t0+(ev.clientY-sy)/k;el.style.left=nl+"px";el.style.top=nt+"px"}
     drawLinks(cur);
   };
   const up=()=>{
