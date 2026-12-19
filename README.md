@@ -19,10 +19,12 @@
 ### 功能
 
 - Notion 風格的乾淨介面：線條圖示、淡底標籤、輕量動態，淺色／深色
-- 多專案看板：卡片可拖曳、改大小、折疊、全螢幕
+- 多專案看板：卡片可拖曳、改大小、折疊、全螢幕；拉寬時同一排的卡自動縮窄，維持並排
 - 任務：狀態、負責人、截止日、優先級、子任務，快到期自動置頂
 - 事件紀錄與決策編號，可搜尋；決策樹小工具（地層式，新的在上）
-- 畫布：便利貼、圖片、架構圖、嵌入 HTML、元素連線、框選、小地圖
+- 畫布：便利貼、圖片、架構圖、嵌入 HTML、元素連線、框選
+- 小地圖：點一下或拖藍框就移動畫布，可拖到任何角落、可收起
+- 只用滑鼠也能操作：字級 ＋／－ 每次 5%，每個功能都有按鈕，不必記快捷鍵
 - Markdown 卡（勾選框可直接點）、番茄鐘、今天摘要
 - 📥 收件匣：貼一批連結 → agent 讀完寫摘要 → 你按歸檔，存成 Markdown 閱讀 wiki
 
@@ -42,6 +44,8 @@ python3 -B wr.py brief
 
 把整個資料夾放進 `~/.claude/skills/warroom-kit/`（或你的 agent 的 skills 目錄）。agent 讀 `SKILL.md` 就知道怎麼架設、怎麼操作、踩過哪些坑。
 
+架好之後，可以在專案裡再放一個簡短的「操作技能」，讓其他對話只要說「用戰情室討論 X」就會先讀狀態（`wr brief`）、寫進指定專案（`wr -b <專案> …`）。
+
 ---
 
 ## English
@@ -57,10 +61,12 @@ In long AI sessions — especially voice calls — it is easy to lose track of w
 ### Features
 
 - Clean Notion-style UI: line icons, soft tags, light motion, light/dark themes
-- Multi-project boards; cards can be dragged, resized, folded and shown fullscreen
+- Multi-project boards; cards can be dragged, resized, folded and shown fullscreen; widening a card narrows its row neighbours so they stay side by side
 - Tasks with status, owner, due date, priority and subtasks; tasks due soon float to the top
 - Searchable event log with numbered decisions; decision-tree widget (newest on top)
-- Canvas: sticky notes, images, architecture graph, embedded HTML, links between items, box select, minimap
+- Canvas: sticky notes, images, architecture graph, embedded HTML, links between items, box select
+- Minimap: click it or drag its view box to move around; drag it to any corner or fold it away
+- Mouse-only friendly: font size ＋/− in 5% steps, every feature has a button — no shortcuts to remember
 - Markdown cards (clickable checkboxes), pomodoro timer, "today" summary
 - 📥 Inbox: paste links → the agent reads and summarizes them → you archive them into a Markdown reading wiki
 
@@ -79,6 +85,8 @@ Python 3.9+ only, no dependencies; binds to 127.0.0.1 only. The UI text is in Tr
 ### Use it as an AI skill
 
 Put this folder in `~/.claude/skills/warroom-kit/` (or your agent's skills folder). `SKILL.md` tells the agent how to set it up, how to operate it and which pitfalls to avoid.
+
+Once it runs, add a short project skill so any other session can say "use the war room for X": it reads the board first (`wr brief`) and always writes to a named board (`wr -b <board> …`).
 
 ---
 

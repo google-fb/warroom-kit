@@ -132,11 +132,23 @@ grid.addEventListener("pointerdown",e=>{
     const colW=(grid.clientWidth-parseFloat(gs.paddingLeft)*2-gap*(n-1))/n;
     /* 依「拖了多遠」算大小（跟卡片目前在哪無關）：卡片縮小後被補進上方空位也不會來回跳動 */
     const sx=e.clientX,sy=e.clientY+scrollY,w0=x.w,h0=x.h;
+    /* 同一排已經滿了還要拉寬：先把同一排的其他卡縮窄（右邊的先、近的先，每張至少留 1 欄），
+       讓它們維持並排（R 12-19）；縮到底還不夠才照舊被擠到下一排。拉回來時它們也跟著恢復。 */
+    const er=el.getBoundingClientRect(),LW=z=>{const q=layout.find(t=>"w-"+t.id===z.id);return q?Math.min(q.w,n):0};
+    const row=[...grid.children].filter(z=>z.classList.contains("w")&&!z.classList.contains("full")&&z.offsetWidth&&Math.abs(z.getBoundingClientRect().top-er.top)<2);
+    const free=Math.max(0,n-row.reduce((t,z)=>t+LW(z),0));
+    const nbs=row.filter(z=>z!==el).map(z=>({z,l:z.getBoundingClientRect().left,q:layout.find(t=>"w-"+t.id===z.id)})).filter(b=>b.q)
+      .sort((a,b)=>((a.l<er.left)-(b.l<er.left))||(a.l<er.left?b.l-a.l:a.l-b.l)).map(b=>({q:b.q,w0:b.q.w,c0:Math.min(b.q.w,n)}));
+    const squeeze=nw=>{let need=Math.max(0,(Math.min(nw,n)-Math.min(w0,n))-free),ch=false;
+      const can=nbs.reduce((t,b)=>t+b.c0-1,0);if(need>can)need=0;   // 縮不夠：不縮，照舊換排
+      nbs.forEach(b=>{const take=Math.min(need,b.c0-1);need-=take;const w=take?b.c0-take:b.w0;if(b.q.w!==w){b.q.w=w;ch=true}});
+      return ch};
     const mv=ev=>{
       edge(ev);
       const nw=Math.max(1,Math.min(n,w0+Math.round((ev.clientX-sx)/(colW+gap))));
       const nh=Math.max(2,Math.min(30,h0+Math.round((ev.clientY+scrollY-sy)/(unit+gap))));
-      if(nw!==x.w||nh!==x.h){x.w=nw;x.h=nh;applyLayout()}
+      const ch=squeeze(nw);
+      if(ch||nw!==x.w||nh!==x.h){x.w=nw;x.h=nh;applyLayout()}
     };
     const up=()=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up);el.classList.remove("resizing");busy=false;unlock();saveLayout();if(cur){renderIdeas(cur);drawGraph(cur)}};
     addEventListener("pointermove",mv);addEventListener("pointerup",up);
