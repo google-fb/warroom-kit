@@ -47,7 +47,7 @@ const isBrk=id=>/^br-[a-z0-9]{1,16}$/.test(id);
 function brkEl(id){
   let el=document.getElementById("w-"+id);if(el)return el;
   el=document.createElement("section");el.className="w brk";el.id="w-"+id;
-  el.innerHTML=`<div class="wh"><span class="grip" title="拖曳：放到哪張卡上，就插在那張卡底下">${icon("grip")}</span><span class="brl">空白排：下面的卡從新的一排開始・按住左邊把手可拖到別張卡底下</span><button class="ib brdel" title="刪除這條空白排（卡片不會被刪）">${icon("x")}</button></div>`;
+  el.innerHTML=`<div class="wh"><span class="grip" title="拖曳：游標在卡片上半部＝插在它上面，下半部＝插在它底下">${icon("grip")}</span><span class="brl">空白排：下面的卡從新的一排開始・按住左邊把手可拖動</span><button class="ib brdel" title="刪除這條空白排（卡片不會被刪）">${icon("x")}</button></div>`;
   grid.appendChild(el);return el;
 }
 /* 隱藏空白排的把手和 ×（R 12-19）：只是看不到，空白排還在、版面不變；存在這台瀏覽器 */
@@ -62,7 +62,7 @@ function dragBrk(e,el,x,edge,unlock){
   gh.style.width=Math.min(r0.width,420)+"px";gh.style.height=r0.height+"px";
   const aim=document.createElement("div");aim.className="brk-aim";aim.innerHTML="<b></b>";
   document.body.append(gh,aim);el.classList.add("lifted");document.body.classList.add("brk-dragging");
-  let tgt=null,ev0=e;
+  let tgt=null,at=-1,ev0=e;   // at：放開後空白排在版面裡的位置（不算自己）
   const pick=ev=>{let best=null,bd=1e9;
     [...grid.children].forEach(c=>{if(!c.classList.contains("w")||c.classList.contains("brk")||c.classList.contains("full")||!c.offsetWidth)return;
       const b=c.getBoundingClientRect(),dx=Math.max(b.left-ev.clientX,0,ev.clientX-b.right),dy=Math.max(b.top-ev.clientY,0,ev.clientY-b.bottom),d=Math.hypot(dx,dy);
@@ -71,18 +71,22 @@ function dragBrk(e,el,x,edge,unlock){
   const draw=()=>{const ev=ev0;
     gh.style.left=(ev.clientX-Math.min(ox,60))+"px";gh.style.top=(ev.clientY-oy)+"px";
     tgt=pick(ev);
-    if(!tgt){aim.style.display="none";gh.classList.remove("ok");return}
-    const L=layout.filter(z=>z!==x),i=L.findIndex(z=>"w-"+z.id===tgt.id);let bottom=tgt.getBoundingClientRect().bottom;
-    L.slice(0,i+1).forEach(z=>{const c=document.getElementById("w-"+z.id);if(c&&!isBrk(z.id)&&c.offsetWidth&&!c.classList.contains("full"))bottom=Math.max(bottom,c.getBoundingClientRect().bottom)});
+    if(!tgt){at=-1;aim.style.display="none";gh.classList.remove("ok");return}
+    /* 像 Notion：游標在卡片上半部＝插在它上面，下半部＝插在它底下；第一張卡的上半部＝放在最上面 */
+    const tb=tgt.getBoundingClientRect(),above=ev.clientY<tb.top+tb.height/2;
+    const L=layout.filter(z=>z!==x),i=L.findIndex(z=>"w-"+z.id===tgt.id);at=above?i:i+1;
     const cs=getComputedStyle(grid),gr=grid.getBoundingClientRect(),pl=parseFloat(cs.paddingLeft)||0,pr=parseFloat(cs.paddingRight)||0,gap=parseFloat(cs.rowGap)||0;
-    aim.style.display="block";aim.style.left=(gr.left+pl)+"px";aim.style.width=(gr.width-pl-pr)+"px";aim.style.top=(bottom+gap/2-1.5)+"px";
-    aim.querySelector("b").textContent="插在「"+name(tgt)+"」底下";gh.classList.add("ok")};
+    let y=null;   // 線畫在「排在它前面的卡」最低的底邊下面；前面沒有卡＝最上面那張卡的頂邊上面
+    L.slice(0,at).forEach(z=>{const c=document.getElementById("w-"+z.id);if(c&&!isBrk(z.id)&&c.offsetWidth&&!c.classList.contains("full")){const b=c.getBoundingClientRect().bottom;if(y===null||b>y)y=b}});
+    if(y===null){let t=tb.top;L.forEach(z=>{const c=document.getElementById("w-"+z.id);if(c&&c.offsetWidth&&!isBrk(z.id))t=Math.min(t,c.getBoundingClientRect().top)});y=t-gap}
+    aim.style.display="block";aim.style.left=(gr.left+pl)+"px";aim.style.width=(gr.width-pl-pr)+"px";aim.style.top=(y+gap/2-1.5)+"px";
+    aim.querySelector("b").textContent=at===0?"放在最上面":above?"插在「"+name(tgt)+"」上面":"插在「"+name(tgt)+"」底下";gh.classList.add("ok")};
   const mv=ev=>{ev0=ev;edge(ev);draw()};
   const end=drop=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up);removeEventListener("keydown",key,true);removeEventListener("scroll",draw);
     gh.remove();aim.remove();el.classList.remove("lifted");document.body.classList.remove("brk-dragging");busy=false;unlock();
-    if(!drop||!tgt)return;
-    const L=layout.filter(z=>z!==x),ti=L.findIndex(z=>"w-"+z.id===tgt.id);if(ti<0)return;
-    L.splice(ti+1,0,x);if(L.every((z,k)=>z===layout[k]))return;
+    if(!drop||!tgt||at<0)return;
+    const L=layout.filter(z=>z!==x);
+    L.splice(Math.min(at,L.length),0,x);if(L.every((z,k)=>z===layout[k]))return;
     wrFlip(()=>{layout=L;applyLayout()},el);saveLayout();
     el.classList.remove("hl");void el.offsetWidth;el.classList.add("hl")};
   const up=()=>end(true),key=ev=>{if(ev.key==="Escape"){ev.preventDefault();end(false)}};
@@ -99,7 +103,7 @@ function addBreak(){
   layout.splice(at,0,{id,w:1,h:1,c:false});applyLayout();saveLayout();
   const el=document.getElementById("w-"+id);
   if(el){el.scrollIntoView({block:"nearest",behavior:"smooth"});el.classList.remove("hl");void el.offsetWidth;el.classList.add("hl")}
-  toast("已加入空白排：按住左邊把手拖，藍線指到哪張卡底下就插在那裡");
+  toast("已加入空白排：按住左邊把手拖，藍線指到哪裡就放在哪裡（也能放最上面）");
 }
 function mergeLayout(L){
   const out=[],seen=new Set();
