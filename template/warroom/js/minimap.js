@@ -1,17 +1,40 @@
 /* 戰情室：畫布小地圖（R 12-19，論文 session 轉達）。
    右上角一張縮小的全覽：灰色小方塊＝畫布元素（便利貼是黃色），藍框＝目前看到的範圍。
    只用滑鼠：點一下把那裡移到畫面中央；拖藍框（或在地圖上拖）跟著移動。標題列的按鈕可以收起／展開，記在這台電腦。
+   拖標題列可以把小地圖放到畫布任何位置（R 12-19），放開後貼著最近的兩條邊記住；雙擊標題列回到右上角。
    需要 canvas.js 的 attachViewer 先掛好 cvVp._pz（k、x、y、go）。 */
 addEventListener("DOMContentLoaded",function(){   // main.js 跑完 attachViewer 之後才有 cvVp._pz
   const vp=cvVp,layer=cv;if(!vp||!vp._pz)return;
   const KEY="wr.mmap.off",NS="http://www.w3.org/2000/svg";
   const box=document.createElement("div");box.className="mmap";
-  box.innerHTML=`<div class="mm-h"><span>小地圖</span><button type="button" class="mm-t"></button></div><svg class="mm-s" preserveAspectRatio="xMidYMid meet"><g class="mm-e"></g><rect class="mm-v"/></svg>`;
+  box.innerHTML=`<div class="mm-h" title="拖這裡可以移動小地圖；雙擊回到右上角"><span>小地圖</span><button type="button" class="mm-t"></button></div><svg class="mm-s" preserveAspectRatio="xMidYMid meet"><g class="mm-e"></g><rect class="mm-v"/></svg>`;
   vp.appendChild(box);
   const svg=box.querySelector(".mm-s"),G=box.querySelector(".mm-e"),V=box.querySelector(".mm-v"),T=box.querySelector(".mm-t");
   let els=[],raf=0,drag=false,vb=null;
   const setOff=off=>{box.classList.toggle("off",off);T.innerHTML=icon(off?"plus":"minus");T.title=off?"展開小地圖":"收起小地圖";
     try{off?localStorage.setItem(KEY,"1"):localStorage.removeItem(KEY)}catch(_){}if(!off)refresh()};
+  // ---- 位置：存成「貼哪兩條邊＋距離」，全螢幕或視窗變大小時還是貼在同一個角落 ----
+  const PKEY="wr.mmap.pos";
+  function place(p){const st=box.style;st.left=st.right=st.top=st.bottom="";
+    if(!p)return;   // 預設：CSS 的右上角
+    const W=vp.clientWidth,H=vp.clientHeight,bw=box.offsetWidth,bh=box.offsetHeight;
+    const dx=Math.max(0,Math.min(p.dx,W-bw)),dy=Math.max(0,Math.min(p.dy,H-bh));
+    st[p.h]=dx+"px";st[p.v]=dy+"px";st[p.h==="left"?"right":"left"]="auto";st[p.v==="top"?"bottom":"top"]="auto"}
+  let pos=null;try{pos=JSON.parse(localStorage.getItem(PKEY)||"null")}catch(_){}
+  const H0=box.querySelector(".mm-h");
+  H0.addEventListener("pointerdown",e=>{if(e.button!==0||e.target.closest(".mm-t"))return;e.preventDefault();
+    const vr=vp.getBoundingClientRect(),br=box.getBoundingClientRect(),ox=e.clientX-br.left,oy=e.clientY-br.top;
+    box.classList.add("moving");H0.setPointerCapture(e.pointerId);
+    const mv=ev=>{const W=vp.clientWidth,H=vp.clientHeight;
+      const l=Math.max(0,Math.min(ev.clientX-vr.left-ox,W-box.offsetWidth)),t=Math.max(0,Math.min(ev.clientY-vr.top-oy,H-box.offsetHeight));
+      pos={h:"left",dx:l,v:"top",dy:t};place(pos)};
+    const up=()=>{box.classList.remove("moving");H0.removeEventListener("pointermove",mv);H0.removeEventListener("pointerup",up);H0.removeEventListener("pointercancel",up);
+      if(!pos)return;const W=vp.clientWidth,H=vp.clientHeight,bw=box.offsetWidth,bh=box.offsetHeight,l=pos.dx,t=pos.dy;   // 改成貼最近的兩條邊
+      pos={h:l+bw/2<W/2?"left":"right",dx:l+bw/2<W/2?l:W-l-bw,v:t+bh/2<H/2?"top":"bottom",dy:t+bh/2<H/2?t:H-t-bh};
+      place(pos);try{localStorage.setItem(PKEY,JSON.stringify(pos))}catch(_){}};
+    H0.addEventListener("pointermove",mv);H0.addEventListener("pointerup",up);H0.addEventListener("pointercancel",up);
+  });
+  H0.addEventListener("dblclick",e=>{if(e.target.closest(".mm-t"))return;pos=null;place(null);try{localStorage.removeItem(PKEY)}catch(_){}});
   T.addEventListener("click",e=>{e.stopPropagation();setOff(!box.classList.contains("off"))});
   // 小地圖上的操作不要傳到畫布（不然會變成平移、框選或雙擊還原）
   ["pointerdown","dblclick","click","mousedown"].forEach(t=>box.addEventListener(t,e=>e.stopPropagation()));
@@ -51,7 +74,7 @@ addEventListener("DOMContentLoaded",function(){   // main.js 跑完 attachViewer
   new MutationObserver(ms=>{if(ms.every(m=>m.target===layer&&m.type==="attributes"))return;
     if(!refresh.r)refresh.r=requestAnimationFrame(()=>{refresh.r=0;refresh()})})
     .observe(layer,{childList:true,subtree:true,attributes:true,attributeFilter:["style"]});
-  new ResizeObserver(sched).observe(vp);
+  new ResizeObserver(()=>{place(pos);sched()}).observe(vp);
   let off=false;try{off=localStorage.getItem(KEY)==="1"}catch(_){}
-  setOff(off);
+  setOff(off);place(pos);
 });
