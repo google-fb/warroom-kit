@@ -11,6 +11,8 @@
   tree jump FROM TO                          記「從 FROM 先跳去做 TO」（虛線箭頭，不是樹枝）
   tree unjump FROM TO                        刪掉一條跳轉
   tree rm   ID                               刪節點（只能刪葉子；相關跳轉一起刪，綁它的任務解除綁定）
+  tree move ID [ID …] --to 父節點ID           改掛：把節點（連同底下整串）移到另一個節點底下，用來分組
+                                             （例：先 tree add "格式" --status chosen，再 tree move n3 n5 --to n17）
   tree import [--parent ID]                  把事件紀錄裡還沒進樹的決策加成節點（src＝決策 ID，不重複）
   tree -b 代號 指令 …                         寫進指定專案（不改目前專案）
 
@@ -279,6 +281,24 @@ def run(s, argv):
             if k.get("node") == n["id"]:
                 k.pop("node")
         print("已刪 %s %s" % (n["id"], text_of(s, n)))
+    elif cmd == "move":
+        a, kv = opts(a, ("to",))
+        need(a, 1, "tree move ID [ID …] --to 父節點ID")
+        if not kv.get("to"):
+            raise SystemExit("要給 --to 父節點ID（用法：tree move ID [ID …] --to 父節點ID）")
+        p = node(t, kv["to"])
+        for nid in a:
+            n = node(t, nid)
+            if not n.get("parent"):
+                raise SystemExit("根節點不能移")
+            x = p
+            while x is not None:   # 不能掛到自己或自己的子孫底下（會變成環）
+                if x is n:
+                    raise SystemExit("%s 不能掛到自己或自己底下的節點 %s" % (n["id"], p["id"]))
+                x = wr.find(t["nodes"], "id", x["parent"]) if x.get("parent") else None
+        for nid in a:
+            node(t, nid)["parent"] = p["id"]
+        print("已把 %s 改掛到 %s %s 底下" % (" ".join(a), p["id"], text_of(s, p)))
     elif cmd == "import":
         a, kv = opts(a, ("parent",))
         parent = kv.get("parent")

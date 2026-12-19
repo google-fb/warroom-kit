@@ -22,7 +22,7 @@
 - 多專案看板：卡片可拖曳、改大小、折疊、全螢幕；拉寬時同一排的卡自動縮窄，維持並排
 - 空白排：從 ＋ 新增選單加入；拖的時候整條浮起來，藍色瞄準線標出落點（卡片上半部＝插在上面、下半部＝插在底下，也能放最上面，像 Notion），後面的卡從新的一排開始（可刪除；勾「隱藏」就只留空白）
 - 任務：狀態、負責人、截止日、優先級、子任務，快到期自動置頂
-- 事件紀錄與決策編號，可搜尋；決策樹小工具（地層式，新的在上）
+- 事件紀錄與決策編號，可搜尋；決策樹小工具（地層式，新的在上；同一層太多會自動換列，字不會縮到看不清）
 - 畫布：便利貼、圖片、架構圖、嵌入 HTML、元素連線、框選
 - 畫布上的 HTML 卡：按住滑鼠中鍵拖曳可移動畫布（滑鼠在網頁上也行），點一下才開始操作網頁，點卡片外面就恢復
 - 小地圖：點一下或拖藍框就移動畫布，可拖到任何角落、可收起
@@ -67,7 +67,7 @@ In long AI sessions — especially voice calls — it is easy to lose track of w
 - Multi-project boards; cards can be dragged, resized, folded and shown fullscreen; widening a card narrows its row neighbours so they stay side by side
 - Blank row: add it from the ＋ menu; while dragging it floats and a blue guide line shows where it lands — above a card (upper half), below it (lower half) or at the very top (Notion-style); the cards after it start on a new row (removable; tick "Hide" to leave just the gap)
 - Tasks with status, owner, due date, priority and subtasks; tasks due soon float to the top
-- Searchable event log with numbered decisions; decision-tree widget (newest on top)
+- Searchable event log with numbered decisions; decision-tree widget (newest on top; wide levels wrap into rows so text stays readable)
 - Canvas: sticky notes, images, architecture graph, embedded HTML, links between items, box select
 - HTML cards on the canvas: hold the middle button and drag to pan even over a web page; click once to interact with the page, click outside to stop
 - Minimap: click it or drag its view box to move around; drag it to any corner or fold it away

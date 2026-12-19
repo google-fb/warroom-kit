@@ -42,6 +42,7 @@ tree.py add "要不要做 X" --parent n1 --status pending
 tree.py choose n4        # 選這條，同層其他待決定 → 沒選（保留）
 tree.py park n4          # 擱置，替使用者加一筆待辦
 tree.py import           # 把事件紀錄裡的決策補成節點
+tree.py move n3 n5 --to n9   # 改掛：把節點（連同底下）移到 n9 底下；同一層太多時先加主題節點再分組
 ```
 
 ## 收件匣（使用者說「整理收件匣」時）

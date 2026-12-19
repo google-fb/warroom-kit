@@ -182,26 +182,40 @@ function layoutTree(T,O){
     r.kids=ch.map(c=>{seen.delete(c.id);return build(c,depth+1)});
     r.pill=r.kids.some(k=>k.status==="pending");
     r.fw=Math.max(bw,cap?textW(cap[0],O.capFs):0,r.pill?pillW:0)+O.gapX;
-    r.sw=Math.max(r.fw,r.kids.reduce((a,k)=>a+k.sw,0));
+    /* 同一層太多（R 12-19：橫向太寬、整棵樹被縮到字看不清）：超過可見寬度就換成好幾列往下排，
+       左邊一條主幹、每列上方一條橫線接到各節點（組織圖的換行排法）；沒超過就照舊排成一列 */
+    const W=O.wrapW||Infinity,tot=r.kids.reduce((a,k)=>a+k.sw,0);r.rows=[];
+    if(tot>W&&r.kids.length>1){let row=[],w=0;r.kids.forEach(k=>{if(row.length&&w+k.sw>W){r.rows.push(row);row=[];w=0}row.push(k);w+=k.sw});r.rows.push(row)}
+    else if(r.kids.length)r.rows=[r.kids];
+    r.wrap=r.rows.length>1;
+    r.sw=Math.max(r.fw,...r.rows.map(row=>row.reduce((a,k)=>a+k.sw,0)+(r.wrap?O.gapX:0)));
+    r.sh=levelH+r.rows.reduce((a,row)=>a+Math.max(...row.map(k=>k.sh)),0);
     return r}
   const tops=[];roots.forEach(n=>{if(!seen.has(n.id))tops.push(build(n,0))});
   for(const n of byId.values())if(!seen.has(n.id))tops.push(build(n,0));   // 有環的節點當成另一棵
-  function place(r,left){
-    if(r.kids.length){const tot=r.kids.reduce((a,k)=>a+k.sw,0);let x=left+(r.sw-tot)/2;
-      r.kids.forEach(k=>{place(k,x);x+=k.sw});
-      const mid=(r.kids[0].x+r.kids[r.kids.length-1].x)/2;
-      r.x=Math.min(left+r.sw-r.fw/2,Math.max(left+r.fw/2,mid))}
-    else r.x=left+r.sw/2;
-    r.y=r.depth*levelH;r.left=left}
-  let x0=0;tops.forEach(r=>{place(r,x0);x0+=r.sw});
+  function place(r,left,y){
+    r.y=y;r.left=left;
+    if(r.kids.length){const off=r.wrap?O.gapX:0;let yy=y+levelH;
+      r.rows.forEach(row=>{const tot=row.reduce((a,k)=>a+k.sw,0);let x=left+off+(r.sw-off-tot)/2;
+        row.forEach(k=>{place(k,x,yy);x+=k.sw});yy+=Math.max(...row.map(k=>k.sh))});
+      const R0=r.rows[0],mid=(R0[0].x+R0[R0.length-1].x)/2;
+      r.x=Math.min(left+r.sw-r.fw/2,Math.max(left+r.fw/2,mid));
+      if(r.wrap)r.trunkX=Math.min(...r.rows.map(row=>row[0].left))-off/2}
+    else r.x=left+r.sw/2}
+  let x0=0;tops.forEach(r=>{place(r,x0,0);x0+=r.sw});
   const slot=r=>(r.cap?O.rowH:0)+(r.pill?O.rowH+2:0);
   recs.forEach(r=>{r.capY=r.y+r.bh+O.rowH*0.75;r.pillY=r.y+r.bh+(r.cap?O.rowH:0)+3;r.outY=r.y+r.bh+slot(r)+2});
   const edges=[];
   recs.forEach(p=>p.kids.forEach(c=>{
     const sx=p.x,sy=p.outY,ex=c.x,ey=c.y,my=(sy+ey)/2;
     const e={from:p.id,to:c.id,color:EDGE_COLOR[c.status]||"gray",d:`M${sx},${sy}C${sx},${my} ${ex},${my} ${ex},${ey}`,order:null};
+    let ox=bez(sx,sx,ex,ex,0.78),oy=bez(sy,my,my,ey,0.78);
+    if(p.wrap){   // 換行排：直角線。第一列從父節點直接接下來；後面幾列沿左邊主幹往下，再橫接過去
+      const j=p.rows.findIndex(row=>row.includes(c)),bus0=p.rows[0][0].y-O.gapY/2,bus=p.rows[j][0].y-O.gapY/2;
+      e.d=j===0?`M${sx},${sy}V${bus0}H${ex}V${ey}`:`M${sx},${sy}V${bus0}H${p.trunkX}V${bus}H${ex}V${ey}`;
+      ox=ex;oy=ey-(ey-bus)*0.5}
     if(c.n.order!=null&&c.n.order!==""&&(c.status==="chosen"||c.status==="done"||c.status==="doing")){
-      e.order=c.n.order;e.ox=bez(sx,sx,ex,ex,0.78);e.oy=bez(sy,my,my,ey,0.78)}
+      e.order=c.n.order;e.ox=ox;e.oy=oy}
     edges.push(e)}));
   const jumps=[];
   ((T&&Array.isArray(T.jumps))?T.jumps:[]).forEach(j=>{const A=R[j&&j.from],B=R[j&&j.to];if(!A||!B||A===B)return;
@@ -261,7 +275,7 @@ function draw(){
   if(!DATA)return;hideTip();
   const S=DATA,T=S.tree,D=decisionMap(S),nodes=(T&&Array.isArray(T.nodes))?T.nodes:[];
   if(!nodes.length){sub.textContent="決策樹";plot.innerHTML='<div class="empty">還沒有決策樹。跟 Claude 說：幫我加一個分岔…</div>';legend.hidden=true;LAST=null;return}
-  const L=layoutTree(T,Object.assign({},O,{textOf:textOfFor(D)}));LAST={L,D};
+  const L=layoutTree(T,Object.assign({},O,{textOf:textOfFor(D),wrapW:Math.max(O.maxW+2*O.gapX,scroll.clientWidth-40)}));LAST={L,D};
   const nPend=L.recs.filter(r=>r.status==="pending").length,nFork=L.recs.filter(r=>r.pill).length;
   sub.textContent="決策樹・"+L.recs.length+" 個節點"+(nPend?"・"+nFork+" 個分岔擱置中（"+nPend+" 條待決定）":"");
   // 預設大小＝剛好塞滿可見區域（寬和高都考慮），空間大就放大（最多 2 倍），空間小最小縮到 minScale 再捲動
