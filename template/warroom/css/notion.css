@@ -389,3 +389,11 @@ body #todayPop .sm summary:hover{background:var(--hover);color:var(--fg)}
 .brk-hide input{margin:0;cursor:pointer}
 body.brk-hidden .w.brk,body.brk-hidden .w.brk:hover{border-color:transparent;background:transparent}
 body.brk-hidden .w.brk .wh{visibility:hidden}
+/* 空白排拖曳：浮起來的那條＋藍色瞄準線（R 12-19「像 Notion」） */
+.w.brk.lifted{opacity:.28}
+.brk-ghost{position:fixed;z-index:60;pointer-events:none;display:flex;align-items:center;gap:.4rem;padding:0 .65rem;box-sizing:border-box;border:1px dashed var(--mut);border-radius:var(--r,8px);background:var(--card);color:var(--mut);font-size:.84rem;opacity:.92;box-shadow:0 12px 30px #00000030,0 2px 6px #0000001a}
+.brk-ghost.ok{border-color:var(--accent);color:var(--accent-ink)}
+.brk-aim{position:fixed;z-index:59;height:3px;border-radius:2px;background:var(--accent);pointer-events:none;display:none}
+.brk-aim::before{content:"";position:absolute;left:-5px;top:-3px;width:9px;height:9px;box-sizing:border-box;border-radius:50%;border:2px solid var(--accent);background:var(--card)}
+.brk-aim b{position:absolute;left:.6rem;top:-1.6rem;font-size:.74rem;font-weight:500;color:#fff;background:var(--accent);padding:.1rem .45rem;border-radius:4px;white-space:nowrap}
+body.brk-dragging,body.brk-dragging *{cursor:grabbing!important;user-select:none}

@@ -20,7 +20,7 @@
 
 - Notion 風格的乾淨介面：線條圖示、淡底標籤、輕量動態，淺色／深色
 - 多專案看板：卡片可拖曳、改大小、折疊、全螢幕；拉寬時同一排的卡自動縮窄，維持並排
-- 空白排：從 ＋ 新增選單加入，拖到哪張卡上就插在它底下，後面的卡從新的一排開始（可刪除；勾「隱藏」就只留空白）
+- 空白排：從 ＋ 新增選單加入；拖的時候整條浮起來，藍色瞄準線標出會插在哪張卡底下（像 Notion），後面的卡從新的一排開始（可刪除；勾「隱藏」就只留空白）
 - 任務：狀態、負責人、截止日、優先級、子任務，快到期自動置頂
 - 事件紀錄與決策編號，可搜尋；決策樹小工具（地層式，新的在上）
 - 畫布：便利貼、圖片、架構圖、嵌入 HTML、元素連線、框選
@@ -63,7 +63,7 @@ In long AI sessions — especially voice calls — it is easy to lose track of w
 
 - Clean Notion-style UI: line icons, soft tags, light motion, light/dark themes
 - Multi-project boards; cards can be dragged, resized, folded and shown fullscreen; widening a card narrows its row neighbours so they stay side by side
-- Blank row: add it from the ＋ menu and drag it onto a card; the cards after it start on a new row (removable; tick "Hide" to leave just the gap)
+- Blank row: add it from the ＋ menu; while dragging it floats and a blue guide line shows which card it will land under (Notion-style); the cards after it start on a new row (removable; tick "Hide" to leave just the gap)
 - Tasks with status, owner, due date, priority and subtasks; tasks due soon float to the top
 - Searchable event log with numbered decisions; decision-tree widget (newest on top)
 - Canvas: sticky notes, images, architecture graph, embedded HTML, links between items, box select
