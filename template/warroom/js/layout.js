@@ -6,11 +6,15 @@ function setScale(v,save){
   scale=Math.max(.7,Math.min(2.5,+v||1.25));
   document.documentElement.style.fontSize=(16*scale)+"px";
   zoom.value=scale;document.getElementById("zv").textContent=Math.round(scale*100)+"%";
+  document.querySelectorAll(".zb").forEach(b=>b.disabled=b.dataset.zs<0?scale<=.7+1e-6:scale>=2.5-1e-6);
   if(typeof fitCols==="function"&&grid){fitCols();applyLayout()}
   if(cur){renderIdeas(cur);drawGraph(cur)}
   if(save){clearTimeout(setScale.t);setScale.t=setTimeout(()=>post({op:"ui",scale}),300)}
 }
 zoom.addEventListener("input",e=>setScale(e.target.value,true));
+// ＋／－ 微調（R 12-19：拖滑桿一次變太多、畫面跑掉）：每按一次 5%，對齊到 5% 的格子
+document.querySelectorAll(".zb").forEach(b=>{b.innerHTML=icon(b.dataset.zs<0?"minus":"plus");
+  b.addEventListener("click",e=>{e.stopPropagation();setScale(Math.round((scale+.05*b.dataset.zs)*20)/20,true)})});
 
 /* ---------- 齒輪與外觀 ---------- */
 const gear=document.getElementById("gear");

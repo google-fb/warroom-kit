@@ -370,3 +370,11 @@ body #todayPop .sm summary:hover{background:var(--hover);color:var(--fg)}
 .mm-i.knote{fill:var(--t-yellow-bg)}
 .mm-v{fill:rgba(31,116,201,.10);stroke:var(--blue);stroke-width:1.5px;vector-effect:non-scaling-stroke;cursor:grab}
 .mmap.dragging .mm-v{cursor:grabbing}
+
+/* ── 字級 ＋／－ 微調（12-19）：用 px 固定大小，按的時候按鈕不會跟著字一起跑 ── */
+.zstep{display:inline-flex;align-items:center;gap:4px;margin-left:auto}
+.zstep #zv{min-width:3.2em;text-align:center}
+.zb{width:30px;height:30px;padding:0;font-size:16px;border:1px solid var(--line);background:var(--pop);color:var(--fg);border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.zb:hover{background:var(--hover)}
+.zb:disabled{opacity:.35;cursor:default}
+.zb .ic{width:16px;height:16px}
