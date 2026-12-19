@@ -12,7 +12,7 @@
 | `css/app.css` | 基礎樣式（CSS 變數做淺色／深色、字級） |
 | `css/notion.css` | Notion 風格覆寫：色票、標籤、頂列、按鈕（只改外觀） |
 | `css/fx.css` | 輕量動態（全部包在 `prefers-reduced-motion: no-preference` 裡），必須在 notion.css 之後載入 |
-| `js/*.js` | 前端模組，傳統 script 共用全域，順序：core → icons → layout → tasks → log → render → canvas → boards → cards → main，另有 md.js（安全的 Markdown 渲染）、inbox.js |
+| `js/*.js` | 前端模組，傳統 script 共用全域，順序：core → icons → layout → tasks → log → render → canvas → boards → cards → main，另有 minimap.js（畫布小地圖，canvas.js 之後）、md.js（安全的 Markdown 渲染）、inbox.js |
 | `widgets/tree.html` | 決策樹小工具（iframe，跨來源，用 postMessage 溝通） |
 | `widgets/chart.html` | 簡單圖表小工具（`?type=pie` 等） |
 | `boards/` | 資料：`_boards.json`（專案清單、目前專案、共用字級／主題、全站番茄鐘）、`<代號>.json`（每專案一份）、`<代號>.archive.json`（舊任務）、`<代號>.logarchive.json`（舊紀錄） |

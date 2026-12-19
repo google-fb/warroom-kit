@@ -107,7 +107,7 @@ addEventListener("scroll",hideTip,true);
 /* ---------- 平移縮放：左鍵／中鍵拖曳、Ctrl＋滾輪（觸控板捏合）縮放、雙擊還原 ---------- */
 function attachViewer(vp){
   const layer=vp.querySelector(".pzl");let k=1,x=0,y=0;
-  let apply=()=>{layer.style.transform=`translate(${x}px,${y}px) scale(${k})`};
+  let apply=()=>{layer.style.transform=`translate(${x}px,${y}px) scale(${k})`;if(vp._onPz)vp._onPz()};
   const zoomAt=(mx,my,f)=>{const nk=Math.max(.2,Math.min(16,k*f));x=mx-(mx-x)*nk/k;y=my-(my-y)*nk/k;k=nk;apply()};
   vp.addEventListener("wheel",e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();
     const r=vp.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,Math.exp(-e.deltaY*.01))},{passive:false});
@@ -121,7 +121,7 @@ function attachViewer(vp){
     addEventListener("pointermove",mv);addEventListener("pointerup",up);
   });
   vp.addEventListener("dblclick",e=>{if(!e.target.closest(".vctl,.idea,.vinfo,.lk,.lkl,.lkx")){k=1;x=0;y=0;apply()}});
-  vp._pz={get k(){return k}};
+  vp._pz={get k(){return k},get x(){return x},get y(){return y},go(nx,ny){x=nx;y=ny;apply()}};   // 小地圖（js/minimap.js）用 go 移動畫布
   // 檢視窗是 overflow:hidden，但瀏覽器跟著焦點或 scrollIntoView 還是會偷偷捲動它，內容就歪一邊、左上角的操作列也被捲走；平移一律用 transform，所以捲動一律歸零
   vp.addEventListener("scroll",()=>{if(vp.scrollLeft||vp.scrollTop){vp.scrollLeft=0;vp.scrollTop=0}});
   // 記住位置（R 12-19：重新整理後回到上次的位置）：停下來 0.8 秒後存進這台電腦的瀏覽器，每個專案分開

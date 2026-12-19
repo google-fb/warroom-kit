@@ -22,7 +22,7 @@
 - 多專案看板：卡片可拖曳、改大小、折疊、全螢幕
 - 任務：狀態、負責人、截止日、優先級、子任務，快到期自動置頂
 - 事件紀錄與決策編號，可搜尋；決策樹小工具（地層式，新的在上）
-- 畫布：便利貼、圖片、架構圖、嵌入 HTML、元素連線、框選
+- 畫布：便利貼、圖片、架構圖、嵌入 HTML、元素連線、框選、小地圖
 - Markdown 卡（勾選框可直接點）、番茄鐘、今天摘要
 - 📥 收件匣：貼一批連結 → agent 讀完寫摘要 → 你按歸檔，存成 Markdown 閱讀 wiki
 
@@ -60,7 +60,7 @@ In long AI sessions — especially voice calls — it is easy to lose track of w
 - Multi-project boards; cards can be dragged, resized, folded and shown fullscreen
 - Tasks with status, owner, due date, priority and subtasks; tasks due soon float to the top
 - Searchable event log with numbered decisions; decision-tree widget (newest on top)
-- Canvas: sticky notes, images, architecture graph, embedded HTML, links between items, box select
+- Canvas: sticky notes, images, architecture graph, embedded HTML, links between items, box select, minimap
 - Markdown cards (clickable checkboxes), pomodoro timer, "today" summary
 - 📥 Inbox: paste links → the agent reads and summarizes them → you archive them into a Markdown reading wiki
 

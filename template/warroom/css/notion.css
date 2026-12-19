@@ -356,3 +356,17 @@ body #todayPop .sm summary:hover{background:var(--hover);color:var(--fg)}
 .ovh b{font-weight:600}
 .ovh button{border:0;background:transparent;border-radius:var(--r-sm);padding:.15rem .55rem;min-height:1.6rem}
 .ovh button:hover{background:var(--hover)}
+
+/* ── 畫布小地圖（js/minimap.js，12-19）：右上角，不蓋右下的 ＋／－／重設 ── */
+.mmap{position:absolute;top:.5rem;right:.5rem;z-index:4;width:11rem;background:var(--pop);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow-raise,0 1px 3px rgba(15,15,15,.1));overflow:hidden;user-select:none}
+
+.mm-h{display:flex;align-items:center;justify-content:space-between;padding:.15rem .25rem .15rem .55rem;font-size:.72rem;color:var(--mut);border-bottom:1px solid var(--line)}
+.mm-t{font:inherit;border:0;background:transparent;color:var(--mut);width:1.5rem;height:1.5rem;border-radius:5px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.mm-t:hover{background:var(--hover);color:var(--fg)}
+.mm-t .ic{width:.95rem;height:.95rem}
+.mm-s{display:block;width:100%;height:7rem;cursor:pointer;background:var(--bg)}
+.mmap.off{width:auto}.mmap.off .mm-s{display:none}.mmap.off .mm-h{border-bottom:0;gap:.35rem}
+.mm-i{fill:var(--t-gray-bg);stroke:var(--line);vector-effect:non-scaling-stroke}
+.mm-i.knote{fill:var(--t-yellow-bg)}
+.mm-v{fill:rgba(31,116,201,.10);stroke:var(--blue);stroke-width:1.5px;vector-effect:non-scaling-stroke;cursor:grab}
+.mmap.dragging .mm-v{cursor:grabbing}
