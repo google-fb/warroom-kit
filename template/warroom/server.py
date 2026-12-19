@@ -7,7 +7,10 @@
 import argparse
 import json
 import os
+import subprocess
+import sys
 import threading
+import webbrowser
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -261,6 +264,8 @@ class H(BaseHTTPRequestHandler):
             except Exception as e:
                 return self._send(400, str(e), "text/plain; charset=utf-8")
             return self._send(200, "ok", "text/plain")
+        if self.path.split("?")[0] == "/api/open":
+            return self._open_url()
         if self.path.split("?")[0] != "/api":
             return self._send(404, "not found", "text/plain")
         try:
@@ -273,6 +278,28 @@ class H(BaseHTTPRequestHandler):
         if isinstance(ok, dict):
             return self._send(200, json.dumps(ok), "application/json")
         self._send(200 if ok else 400, "ok" if ok else "bad op", "text/plain")
+
+    def _open_url(self):
+        """用這台電腦的預設瀏覽器開新分頁（R 12-19：Claude 桌面版的瀏覽器窗格不讓網頁自己開新分頁，
+        點 Markdown 連結會把戰情室整頁導走）。只收戰情室自己頁面送來的 http(s) 網址。"""
+        port = self.server.server_address[1]
+        same = self.headers.get("Sec-Fetch-Site", "") == "same-origin" or \
+            self.headers.get("Origin", "") in ("http://127.0.0.1:%d" % port, "http://localhost:%d" % port)
+        if not same or "application/json" not in self.headers.get("Content-Type", ""):
+            return self._send(403, "只接受戰情室頁面送來的請求", "text/plain; charset=utf-8")
+        try:
+            n = int(self.headers.get("Content-Length", "0"))
+            url = str(json.loads(self.rfile.read(min(n, 8192)).decode("utf-8")).get("url", ""))
+            p = urlparse(url)
+            if p.scheme not in ("http", "https") or not p.netloc or len(url) > 4000 or any(c in url for c in "\r\n\0 "):
+                raise ValueError("只能開 http(s) 網址")
+            if sys.platform == "darwin":
+                subprocess.Popen(["open", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            elif not webbrowser.open_new_tab(url):
+                raise ValueError("找不到可以開網址的瀏覽器")
+        except Exception as e:
+            return self._send(400, str(e), "text/plain; charset=utf-8")
+        return self._send(200, "ok", "text/plain")
 
     def _send(self, code, body, ctype):
         b = body.encode("utf-8")

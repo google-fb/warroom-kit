@@ -25,6 +25,7 @@
 - 事件紀錄與決策編號，可搜尋；決策樹小工具（地層式，新的在上；同一層太多會自動換列，字不會縮到看不清）
 - 畫布：便利貼、圖片、架構圖、嵌入 HTML、元素連線、框選
 - 畫布上的 HTML 卡：按住滑鼠中鍵拖曳可移動畫布（滑鼠在網頁上也行），點一下才開始操作網頁，點卡片外面就恢復
+- 點 Markdown 或收件匣裡的連結不會離開戰情室：本機網頁開在戰情室裡的視窗，外部網站用電腦的預設瀏覽器開新分頁（內建瀏覽器窗格不讓網頁自己開新分頁）
 - 小地圖：點一下或拖藍框就移動畫布，可拖到任何角落、可收起
 - 自由擺放（齒輪 → 版面）：卡片拖到哪一格就停在哪一格，空白會留著，被蓋到的卡往下讓；關掉回到自動排列
 - 只用滑鼠也能操作：字級 ＋／－ 每次 5%，每個功能都有按鈕，不必記快捷鍵
@@ -70,6 +71,7 @@ In long AI sessions — especially voice calls — it is easy to lose track of w
 - Searchable event log with numbered decisions; decision-tree widget (newest on top; wide levels wrap into rows so text stays readable)
 - Canvas: sticky notes, images, architecture graph, embedded HTML, links between items, box select
 - HTML cards on the canvas: hold the middle button and drag to pan even over a web page; click once to interact with the page, click outside to stop
+- Links in Markdown and the inbox never navigate the board away: local pages open in an in-board viewer, external sites open in a new tab of the computer's default browser (embedded browser panes may refuse new tabs)
 - Minimap: click it or drag its view box to move around; drag it to any corner or fold it away
 - Free placement (gear → Layout): a card stays in the cell you drop it in, gaps are kept and covered cards move down; turn it off to go back to auto flow
 - Mouse-only friendly: font size ＋/− in 5% steps, every feature has a button — no shortcuts to remember
@@ -96,6 +98,6 @@ Once it runs, add a short project skill so any other session can say "use the wa
 
 ---
 
-目前版本 v0.1.1（顯示在齒輪選單最下面，改 `js/core.js` 的 `WR_VERSION`）· Current version v0.1.1 (`WR_VERSION` in `js/core.js`)
+目前版本 v0.1.2（顯示在齒輪選單最下面，改 `js/core.js` 的 `WR_VERSION`）· Current version v0.1.2 (`WR_VERSION` in `js/core.js`)
 
 MIT License · 授權：MIT

@@ -414,3 +414,7 @@ body.brk-dragging,body.brk-dragging *{cursor:grabbing!important;user-select:none
 .idea.live .eshield{display:none}
 .idea.khtml.live{outline:2px solid var(--accent);outline-offset:1px}
 .vp.panning .eshield{cursor:grabbing}
+
+/* 連結視窗（js/links.js）：網址太長就截斷 */
+#ov .ovh b{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ov .ovh .ovout{white-space:nowrap}
