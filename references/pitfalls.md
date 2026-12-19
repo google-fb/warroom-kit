@@ -26,3 +26,4 @@
 | 背景分頁量到的卡片位置不對 | 收合／換位的滑動動畫在背景分頁不會前進，`getBoundingClientRect` 帶著動畫位移 | 測版面用 `offsetLeft/offsetTop`，或把分頁切到前景 |
 | 自由擺放拖曳時被拖的卡突然被擠到別處 | 卡片移動讓頁面高度改變，ResizeObserver 重畫版面時沒帶「哪張卡優先」，同一格的另一張卡搶到位置 | 拖曳／拉大小期間用全域 `freeFixed` 記住那張卡，所有重畫都讓它先佔位 |
 | 自由擺放的位置存了又不見 | 伺服器 layout 只留 id/w/h/c | `server.py` 的 layout 要一起存 `col`／`row`；`wr.py` 原樣保留 |
+| 滑鼠在畫布的 HTML 卡上拖不動畫布 | iframe（尤其跨網域）會吃掉所有滑鼠事件，外層收不到 | HTML 卡上蓋透明保護層：中鍵拖曳交給畫布平移、點一下才拿掉保護層（`.idea.live`），點外面蓋回；滾輪事件讓保護層暫時 `pointer-events:none` 0.7 秒去捲網頁；SSE 就地更新時要保留 `live` |

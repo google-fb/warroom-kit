@@ -9,7 +9,7 @@ function renderIdeas(s){
     const k=d.kind||"note",w=(d.w||(k==="note"?160:k==="graph"?360:k==="html"||k==="md"?420:320))*scale;
     const base=`class="idea k${k} ${changed("ideas",d)?"hl":""}${sel.has(d.id)?" sel":""}" data-id="${esc(d.id)}" style="left:${d.x*scale}px;top:${d.y*scale}px;width:${w}px;z-index:${d.z||0}"`;
     const EB=`<button class="efs" title="全螢幕">${icon("max")}</button>`,LP=`<span class="lkp" title="拖曳到另一個元素來連線">${icon("plus")}</span>`,XB=`<button class="x" title="從畫布移除">${icon("x")}</button>`;
-    if(k==="html")return `<div ${base}><span class="cap">${icon("web")} <span class="tt" data-card="${esc(d.id)}">${esc(d.title)}</span></span><button class="erl" title="重新載入">${icon("refresh")}</button>${EB}${XB}<div class="ehtml" style="height:${(d.h||280)*scale}px">${frameHTML(d.src,d.title)}</div><span class="irz" title="拖曳改大小"></span>${LP}</div>`;
+    if(k==="html")return `<div ${base}><span class="cap">${icon("web")} <span class="tt" data-card="${esc(d.id)}">${esc(d.title)}</span></span><button class="erl" title="重新載入">${icon("refresh")}</button>${EB}${XB}<div class="ehtml" style="height:${(d.h||280)*scale}px">${frameHTML(d.src,d.title)}<div class="eshield" title="按住滑鼠中鍵拖曳＝移動畫布；按住左鍵拖曳＝移動這張卡；點一下＝開始操作這張網頁"><span>點一下操作網頁・中鍵拖曳移動畫布</span></div></div><span class="irz" title="拖曳改大小"></span>${LP}</div>`;
     if(k==="md")return `<div ${base}><span class="cap">${icon("file")} <span class="tt" data-card="${esc(d.id)}">${esc(d.title)}</span></span><button class="mdpen emd" title="編輯（也可以雙擊內容）">${icon("pencil")}</button>${EB}${XB}<div class="ehtml" style="height:${(d.h||320)*scale}px">${mdBoxHTML("canvas:"+d.id)}</div><span class="irz" title="拖曳改大小"></span>${LP}</div>`;
     if(k==="image")return `<div ${base}><span class="cap">${icon("image")} <span class="tt" data-card="${esc(d.id)}">${esc(d.title)}</span></span>${EB}${XB}<img src="${esc(d.src)}" alt="${esc(d.title)}"><span class="irz" title="拖曳改大小"></span>${LP}</div>`;
     if(k==="graph")return `<div ${base}><span class="cap">架構／流程圖</span>${EB}${XB}<div id="graph"></div><span class="irz" title="拖曳改大小"></span>${LP}</div>`;
@@ -24,7 +24,8 @@ function renderIdeas(s){
   I.forEach((d,i)=>{
     tmp.innerHTML=html[i];const nu=tmp.firstElementChild,old=cv.querySelector(`:scope > .idea[data-id="${CSS.escape(d.id)}"]`);
     if(old&&d.kind==="html"&&old.classList.contains("khtml")&&old.querySelector("iframe").dataset.src===d.src){
-      old.style.cssText=nu.style.cssText;old.className=nu.className;
+      const lv=old.classList.contains("live");old.style.cssText=nu.style.cssText;old.className=nu.className;if(lv)old.classList.add("live");   // 正在操作的網頁不要被更新蓋回保護層
+      if(!old.querySelector(".eshield"))old.querySelector(".ehtml").insertAdjacentHTML("beforeend",nu.querySelector(".eshield").outerHTML);
       old.querySelector(".ehtml").style.height=nu.querySelector(".ehtml").style.height;
       const t=old.querySelector(".tt");if(!t.querySelector("input"))t.textContent=d.title;
     }else if(old&&d.kind==="md"&&old.classList.contains("kmd")){   // Markdown：就地更新，編輯到一半不會被蓋掉
@@ -40,6 +41,14 @@ function renderIdeas(s){
   drawLinks(s);
 }
 const cv=document.getElementById("canvas"),cvVp=document.getElementById("cvVp");
+/* 畫布上的 HTML 卡（R 12-19「很大的問題」）：網頁會吃掉滑鼠，畫面被 HTML 卡占滿時就拖不動畫布。
+   所以 HTML 卡上蓋一層透明保護層：中鍵拖曳＝移動畫布（交給 attachViewer），左鍵拖曳＝移動卡片，
+   點一下＝拿掉保護層、開始操作網頁；點卡片外面（或 Esc）就蓋回去。滾輪會穿過保護層去捲網頁。 */
+function liveFrame(el){cv.querySelectorAll(":scope > .idea.live").forEach(x=>{if(x!==el)x.classList.remove("live")});el.classList.add("live")}
+document.addEventListener("pointerdown",e=>{if(!e.target.closest(".idea.live"))cv.querySelectorAll(":scope > .idea.live").forEach(x=>x.classList.remove("live"))},true);
+addEventListener("keydown",e=>{if(e.key==="Escape")cv.querySelectorAll(":scope > .idea.live").forEach(x=>x.classList.remove("live"))});
+cv.addEventListener("wheel",e=>{const s=e.target.closest(".eshield");if(!s||e.ctrlKey||e.metaKey)return;
+  e.preventDefault();s.classList.add("thru");clearTimeout(s._t);s._t=setTimeout(()=>s.classList.remove("thru"),700)},{passive:false});
 // 點到的元素浮到最上層並記住（z 存進資料）；用 z-index 不搬 DOM，內嵌 HTML 才不會重新載入
 function toFront(el,id){
   const I=cur.ideas||[],top=Math.max(0,...I.map(z=>z.z||0)),it=I.find(z=>z.id===id);
@@ -56,7 +65,7 @@ cv.addEventListener("pointerdown",e=>{
   if(e.target.classList.contains("erl")){reloadFrame(el.querySelector("iframe"));return}
   e.preventDefault();e.stopPropagation();
   toFront(el,id);
-  const k=(cvVp._pz&&cvVp._pz.k)||1,sx=e.clientX,sy=e.clientY,rs=e.target.classList.contains("irz");
+  const k=(cvVp._pz&&cvVp._pz.k)||1,sx=e.clientX,sy=e.clientY,rs=e.target.classList.contains("irz"),onShield=!!e.target.closest(".eshield");
   const l0=parseFloat(el.style.left),t0=parseFloat(el.style.top),w0=el.offsetWidth;
   const eh=el.querySelector(".ehtml"),h0=eh?eh.offsetHeight:0;let nh=h0;
   el.classList.add("drag");dragging={id};
@@ -76,7 +85,7 @@ cv.addEventListener("pointerdown",e=>{
     removeEventListener("pointermove",mv);removeEventListener("pointerup",up);
     dragging=null;el.classList.remove("drag");
     const it=(cur.ideas||[]).find(z=>z.id===id);
-    if(nw===w0&&nl===l0&&nt===t0&&nh===h0)return;   // 只是點一下（可能是雙擊改標題）：不重畫
+    if(nw===w0&&nl===l0&&nt===t0&&nh===h0){if(onShield)liveFrame(el);return}   // 只是點一下（可能是雙擊改標題）：不重畫；點在 HTML 卡的保護層上＝開始操作那張網頁
     if(rs){const w=Math.round(nw/scale),h=eh?Math.round(nh/scale):0;if(it){it.w=w;if(h)it.h=h}post(h?{op:"size",id,w,h}:{op:"size",id,w})}
     else if(grp){const items=grp.map(g=>({id:g.id,x:Math.round(parseFloat(g.el.style.left)/scale),y:Math.round(parseFloat(g.el.style.top)/scale)}));
       items.forEach(m=>{const d=(cur.ideas||[]).find(z=>z.id===m.id);if(d){d.x=m.x;d.y=m.y}});post({op:"moveMany",items})}

@@ -405,3 +405,12 @@ body.brk-dragging,body.brk-dragging *{cursor:grabbing!important;user-select:none
 .fp-slot{border:2px dashed var(--accent-line);background:var(--accent-soft);border-radius:var(--r,8px);pointer-events:none}
 .wrver{margin-top:.7rem;padding-top:.5rem;border-top:1px solid var(--line);font-size:.72rem;color:var(--mut);text-align:right;letter-spacing:.02em}
 .wrver b{font-weight:500}
+/* 畫布 HTML 卡的保護層（R 12-19）：中鍵拖曳移動畫布、點一下才操作網頁 */
+.idea.khtml .ehtml{position:relative}
+.eshield{position:absolute;inset:0;z-index:2;cursor:grab;display:flex;align-items:flex-end;justify-content:center;padding-bottom:.5rem}
+.eshield span{font-size:.72rem;color:#fff;background:rgba(25,25,25,.62);padding:.15rem .55rem;border-radius:999px;opacity:0;transition:opacity .15s;pointer-events:none;white-space:nowrap}
+.eshield:hover span{opacity:1}
+.eshield.thru{pointer-events:none}
+.idea.live .eshield{display:none}
+.idea.khtml.live{outline:2px solid var(--accent);outline-offset:1px}
+.vp.panning .eshield{cursor:grabbing}

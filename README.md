@@ -24,6 +24,7 @@
 - 任務：狀態、負責人、截止日、優先級、子任務，快到期自動置頂
 - 事件紀錄與決策編號，可搜尋；決策樹小工具（地層式，新的在上）
 - 畫布：便利貼、圖片、架構圖、嵌入 HTML、元素連線、框選
+- 畫布上的 HTML 卡：按住滑鼠中鍵拖曳可移動畫布（滑鼠在網頁上也行），點一下才開始操作網頁，點卡片外面就恢復
 - 小地圖：點一下或拖藍框就移動畫布，可拖到任何角落、可收起
 - 自由擺放（齒輪 → 版面）：卡片拖到哪一格就停在哪一格，空白會留著，被蓋到的卡往下讓；關掉回到自動排列
 - 只用滑鼠也能操作：字級 ＋／－ 每次 5%，每個功能都有按鈕，不必記快捷鍵
@@ -68,6 +69,7 @@ In long AI sessions — especially voice calls — it is easy to lose track of w
 - Tasks with status, owner, due date, priority and subtasks; tasks due soon float to the top
 - Searchable event log with numbered decisions; decision-tree widget (newest on top)
 - Canvas: sticky notes, images, architecture graph, embedded HTML, links between items, box select
+- HTML cards on the canvas: hold the middle button and drag to pan even over a web page; click once to interact with the page, click outside to stop
 - Minimap: click it or drag its view box to move around; drag it to any corner or fold it away
 - Free placement (gear → Layout): a card stays in the cell you drop it in, gaps are kept and covered cards move down; turn it off to go back to auto flow
 - Mouse-only friendly: font size ＋/− in 5% steps, every feature has a button — no shortcuts to remember
