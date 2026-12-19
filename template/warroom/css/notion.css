@@ -1,0 +1,358 @@
+/* 戰情室：Notion 風格覆寫（美術 agent A：視覺系統，12-19）
+   只改顏色、字、排版、間距、邊框、陰影；不改圖示、不加動畫、不動 JS。
+   放在 app.css 後面載入。注意：--todo／--doing／--done／--blocked 會被 JS 讀出來接透明度（例如 col+"22"），
+   一定要維持 6 位數 #rrggbb。 */
+
+/* ========== 1. 色票 ========== */
+:root{
+  /* 底與面 */
+  --bg:#f7f7f5;            /* 頁面底：Notion 側欄的暖灰 */
+  --card:#ffffff;          /* 卡片面 */
+  --pop:#ffffff;           /* 彈出框面 */
+  --pop-hi:#ffffff;        /* 分段控制選中的那格 */
+  --input:rgba(242,241,238,.6);
+  --code-bg:#f7f6f3;
+  /* 文字 */
+  --fg:#37352f;            /* 主文字：暖深灰，不用純黑 */
+  --mut:#6f6e69;           /* 次要文字（白底 5.1:1、頁底 4.8:1，過 AA） */
+  /* 線與滑過 */
+  --line:rgba(55,53,47,.09);   /* 極淡分隔線 */
+  --line2:rgba(55,53,47,.16);  /* 輸入框、小按鈕外框 */
+  --hover:rgba(55,53,47,.06);  /* 滑過的淡灰底 */
+  --hover2:rgba(55,53,47,.11); /* 按下、進度條底 */
+  --dot:rgba(55,53,47,.17);    /* 畫布點陣 */
+  --sb:rgba(55,53,47,.22);     /* 捲軸 */
+  /* 強調色（藍）：實心按鈕用 --accent（白字 4.8:1），淡底標籤用 --accent-soft＋--accent-ink */
+  --accent:#1f74c9;--accent-ink:#1f6fb2;--accent-soft:rgba(35,131,226,.09);--accent-line:rgba(35,131,226,.38);
+  /* 狀態色（JS 會讀，維持 #rrggbb）：進度條、流程圖、連線指示 */
+  --todo:#9b9a97;--doing:#1f74c9;--done:#448361;--blocked:#d44c47;
+  --hl:#fbf3db;--note:#fbf3db;--noteb:#efdcaa;--note-ink:#8a5a12;--lk:#a3a19c;
+  /* 番茄鐘 */
+  --pm:#d44c47;--pm-solid:#c4403b;
+  /* Notion 標籤（select）色：底／字 */
+  --t-gray-bg:#e3e2e0;--t-gray-fg:#32302c;
+  --t-brown-bg:#eee0da;--t-brown-fg:#442a1e;
+  --t-orange-bg:#fadec9;--t-orange-fg:#49290e;
+  --t-yellow-bg:#fdecc8;--t-yellow-fg:#402c1b;
+  --t-green-bg:#dbeddb;--t-green-fg:#1c3829;
+  --t-blue-bg:#d3e5ef;--t-blue-fg:#183347;
+  --t-purple-bg:#e8deee;--t-purple-fg:#412454;
+  --t-pink-bg:#f5e0e9;--t-pink-fg:#4c2337;
+  --t-red-bg:#ffe2dd;--t-red-fg:#5d1715;
+  /* 淡色底（整列、區塊用） */
+  --soft-purple:#f6f3f9;--soft-red:#fdebec;--soft-yellow:#fbf3db;
+  --ink-red:#b8322d;--ink-code:#b23a33;
+  /* 陰影：少而柔 */
+  --shadow-card:0 1px 2px rgba(15,15,15,.03);
+  --shadow-raise:0 0 0 1px rgba(15,15,15,.04),0 2px 4px rgba(15,15,15,.06);
+  --shadow-pop:0 0 0 1px rgba(15,15,15,.05),0 3px 6px rgba(15,15,15,.08),0 9px 24px rgba(15,15,15,.16);
+  /* 圓角 */
+  --r:.42rem;--r-sm:.28rem;
+}
+html[data-theme=dark]{
+  --bg:#191919;--card:#202020;--pop:#2a2a2a;--pop-hi:#3a3a3a;--input:rgba(255,255,255,.055);--code-bg:#2a2a2a;
+  --fg:#dcdcdb;--mut:#9b9b9b;
+  --line:rgba(255,255,255,.094);--line2:rgba(255,255,255,.15);--hover:rgba(255,255,255,.055);--hover2:rgba(255,255,255,.1);
+  --dot:rgba(255,255,255,.13);--sb:rgba(255,255,255,.2);
+  --accent:#1f74c9;--accent-ink:#6cb0e0;--accent-soft:rgba(35,131,226,.16);--accent-line:rgba(82,156,202,.5);
+  --todo:#7f7f7f;--doing:#529cca;--done:#529e72;--blocked:#df5452;
+  --hl:#3d3524;--note:#3a3324;--noteb:#5c4c2c;--note-ink:#ca984d;--lk:#7f7f7f;
+  --pm:#df5452;--pm-solid:#c4403b;
+  --t-gray-bg:#5a5a5a;--t-gray-fg:#ececeb;--t-brown-bg:#603b2c;--t-brown-fg:#ececeb;
+  --t-orange-bg:#854c1d;--t-orange-fg:#ececeb;--t-yellow-bg:#89632a;--t-yellow-fg:#ececeb;
+  --t-green-bg:#2b593f;--t-green-fg:#ececeb;--t-blue-bg:#28456c;--t-blue-fg:#ececeb;
+  --t-purple-bg:#492f64;--t-purple-fg:#ececeb;--t-pink-bg:#69314c;--t-pink-fg:#ececeb;
+  --t-red-bg:#6e3630;--t-red-fg:#ececeb;
+  --soft-purple:rgba(157,104,211,.12);--soft-red:rgba(223,84,82,.14);--soft-yellow:rgba(202,152,77,.14);
+  --ink-red:#f08c84;--ink-code:#ff7369;
+  --shadow-card:none;
+  --shadow-raise:0 0 0 1px rgba(255,255,255,.07),0 2px 4px rgba(0,0,0,.3);
+  --shadow-pop:0 0 0 1px rgba(255,255,255,.09),0 3px 6px rgba(0,0,0,.25),0 9px 24px rgba(0,0,0,.45);
+}
+@media (prefers-color-scheme:dark){html:not([data-theme]){
+  --bg:#191919;--card:#202020;--pop:#2a2a2a;--pop-hi:#3a3a3a;--input:rgba(255,255,255,.055);--code-bg:#2a2a2a;
+  --fg:#dcdcdb;--mut:#9b9b9b;
+  --line:rgba(255,255,255,.094);--line2:rgba(255,255,255,.15);--hover:rgba(255,255,255,.055);--hover2:rgba(255,255,255,.1);
+  --dot:rgba(255,255,255,.13);--sb:rgba(255,255,255,.2);
+  --accent:#1f74c9;--accent-ink:#6cb0e0;--accent-soft:rgba(35,131,226,.16);--accent-line:rgba(82,156,202,.5);
+  --todo:#7f7f7f;--doing:#529cca;--done:#529e72;--blocked:#df5452;
+  --hl:#3d3524;--note:#3a3324;--noteb:#5c4c2c;--note-ink:#ca984d;--lk:#7f7f7f;
+  --pm:#df5452;--pm-solid:#c4403b;
+  --t-gray-bg:#5a5a5a;--t-gray-fg:#ececeb;--t-brown-bg:#603b2c;--t-brown-fg:#ececeb;
+  --t-orange-bg:#854c1d;--t-orange-fg:#ececeb;--t-yellow-bg:#89632a;--t-yellow-fg:#ececeb;
+  --t-green-bg:#2b593f;--t-green-fg:#ececeb;--t-blue-bg:#28456c;--t-blue-fg:#ececeb;
+  --t-purple-bg:#492f64;--t-purple-fg:#ececeb;--t-pink-bg:#69314c;--t-pink-fg:#ececeb;
+  --t-red-bg:#6e3630;--t-red-fg:#ececeb;
+  --soft-purple:rgba(157,104,211,.12);--soft-red:rgba(223,84,82,.14);--soft-yellow:rgba(202,152,77,.14);
+  --ink-red:#f08c84;--ink-code:#ff7369;
+  --shadow-card:none;
+  --shadow-raise:0 0 0 1px rgba(255,255,255,.07),0 2px 4px rgba(0,0,0,.3);
+  --shadow-pop:0 0 0 1px rgba(255,255,255,.09),0 3px 6px rgba(0,0,0,.25),0 9px 24px rgba(0,0,0,.45);
+}}
+
+/* ========== 2. 基本字體 ========== */
+body{font-family:-apple-system,"Segoe UI","PingFang TC","Noto Sans TC","Microsoft JhengHei",Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+html{scrollbar-color:var(--sb) transparent}
+::selection{background:rgba(35,131,226,.22)}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent-line);outline-offset:1px}
+
+/* ========== 3. 頂列：麵包屑層次、透明按鈕、弱化的更新時間 ========== */
+header{padding:.3rem var(--gap);min-height:2.5rem;gap:.25rem 1rem;border-bottom:1px solid var(--line);
+  background:var(--card)}
+.left{gap:.1rem;flex:1 1 22rem}
+header h1{font-size:.98rem;font-weight:600;gap:.4rem;letter-spacing:.005em;color:var(--fg)}
+header h1::after{content:"/";font-weight:400;color:var(--mut);opacity:.55;margin-left:.15rem}
+#dot{width:.42rem;height:.42rem;margin-left:.1rem;box-shadow:0 0 0 .16rem color-mix(in srgb,var(--blocked) 20%,transparent)}
+#dot.on{box-shadow:0 0 0 .16rem color-mix(in srgb,var(--done) 20%,transparent)}
+#title{padding:.12rem .4rem;margin-left:-.2rem;border-radius:var(--r-sm);line-height:1.35}
+#title:hover{background:var(--hover)}
+#focus{font-size:.74rem;color:var(--mut);padding:.16rem .5rem;border-radius:var(--r-sm);line-height:1.4;min-width:8rem}
+#focus:hover{background:var(--hover)}
+#focus b{color:var(--fg);font-weight:600;font-size:.94rem;margin-left:.1rem;letter-spacing:.005em}
+.right{gap:.1rem;margin-left:auto}
+#upd{font-size:.68rem;color:var(--mut);margin-right:.55rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hbtn,.gear>button{display:inline-flex;align-items:center;justify-content:center;min-width:1.8rem;height:1.8rem;padding:0 .35rem;
+  border:0;background:transparent;color:var(--fg);border-radius:var(--r-sm);font-size:1.05rem}
+.hbtn:hover,.gear>button:hover,.gear.open>button{background:var(--hover)}
+.hbtn:active,.gear>button:active{background:var(--hover2)}
+.hbtn.pill{display:none}
+.hbtn.pill.on{display:inline-flex;height:1.45rem;min-width:0;padding:0 .6rem;margin-right:.4rem;border-radius:1rem;font-size:.76rem;font-weight:600;
+  background:var(--t-red-bg);color:var(--t-red-fg)}
+.hbtn.pill.on:hover{filter:brightness(.97)}
+.ibx-n{top:-.1rem;right:-.15rem;background:var(--mut);box-shadow:0 0 0 2px var(--card);font-weight:600}
+.ibx-n.hot{background:var(--accent)}
+
+/* ========== 4. 彈出框（齒輪、＋選單、專案選單、篩選、今天摘要、截止日、收件匣、對話框、說明） ========== */
+.menu,.pop,#tfMenu,#duePop,#tip,.dbox{background:var(--pop);border:0;border-radius:var(--r);box-shadow:var(--shadow-pop)}
+body #todayPop{background:var(--pop);border:0;border-radius:var(--r);box-shadow:var(--shadow-pop);padding:.75rem .9rem .7rem}
+.menu{padding:.7rem .8rem .75rem}
+.menu h3,.pop h3,#tfMenu h3,#duePop h4{font-size:.7rem;font-weight:600;color:var(--mut);letter-spacing:.02em}
+.pop .mh,#tfMenu .mh,#duePop .mh{color:var(--mut)}
+.bm{border-radius:var(--r-sm);padding:.3rem .5rem}
+.bm:hover{background:var(--hover)}
+.bm.on{color:var(--fg);font-weight:600;background:var(--hover)}
+.bm.new{border-top:1px solid var(--line);border-radius:0 0 var(--r-sm) var(--r-sm);color:var(--mut)}
+.arow{gap:.3rem;padding:.12rem .1rem;border-radius:var(--r-sm)}
+.arow:hover{background:var(--hover)}
+.arow span{padding-left:.2rem}
+.arow button{border:1px solid var(--line2);background:transparent;border-radius:var(--r-sm);padding:.12rem .55rem}
+.arow button:hover{background:var(--hover);border-color:var(--line2);color:var(--fg)}
+/* 分段控制：選中的那格是白底浮起，不用整塊藍 */
+.seg{border:0;background:var(--hover2);padding:.14rem;gap:.12rem;border-radius:var(--r-sm)}
+.seg button{background:transparent;color:var(--mut);border-radius:.22rem;padding:.25rem .5rem}
+.seg button:hover{color:var(--fg)}
+.seg button.on{background:var(--pop-hi);color:var(--fg);font-weight:600;box-shadow:0 1px 2px rgba(15,15,15,.14),0 0 0 1px rgba(15,15,15,.04)}
+.menu .btn{border:1px solid var(--line2);background:transparent;border-radius:var(--r-sm);padding:.35rem .6rem}
+.menu .btn:hover{background:var(--hover)}
+#zoom{accent-color:var(--accent)}
+#zv{font-weight:600;font-variant-numeric:tabular-nums;min-width:2.6em;text-align:right}
+/* 對話框 */
+#dlg{background:rgba(15,15,15,.45)}
+.dbox{padding:1.05rem 1.15rem .95rem}
+.dbox p{line-height:1.55}
+.dbtn button{border:1px solid var(--line2);background:transparent;border-radius:var(--r-sm);padding:.28rem .95rem}
+.dbtn button:hover{background:var(--hover)}
+.dbtn .dok{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.dbtn .dok:hover{background:var(--accent);filter:brightness(1.08)}
+.toast{border-radius:var(--r);box-shadow:var(--shadow-pop);padding:.5rem 1rem}
+#tip{color:var(--fg);padding:.5rem .75rem}
+/* 輸入框 */
+.din,.ibx-in,.tbar select,.pm-task select,#duePop .dpd,.mded textarea,.srch input{background:var(--input);border:1px solid var(--line2);border-radius:var(--r-sm);color:var(--fg)}
+.din:focus,.ibx-in:focus,#duePop .dpd:focus,.srch input:focus,.mded textarea:focus{outline:none;border-color:var(--accent-line);box-shadow:0 0 0 3px var(--accent-soft)}
+
+/* ========== 5. 卡片 ========== */
+.w{border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-card)}
+.w.full{border:0;border-radius:0}
+.wh{gap:.2rem;padding:.35rem .45rem .3rem .3rem;border-bottom:1px solid var(--line)}
+.wt{color:var(--fg);font-weight:600;font-size:.86rem;letter-spacing:.005em}
+.wt small{color:var(--mut);font-size:.7rem;font-weight:400;margin-left:.55rem}
+.grip{opacity:.4;border-radius:var(--r-sm);padding:.05rem .2rem;line-height:1}
+.w:hover .grip{opacity:.85}
+.grip:hover{background:var(--hover)}
+/* 卡片標題列的按鈕：透明底，滑過才出現淡灰底 */
+.wh button{border:0;background:transparent;color:var(--mut);border-radius:var(--r-sm);padding:.14rem .5rem;min-height:1.55rem;line-height:1.3}
+.wh button:hover{background:var(--hover);color:var(--fg)}
+.wh button:active{background:var(--hover2)}
+.wh .fs,.wh .tg{min-width:1.55rem;padding:0 .3rem;display:inline-flex;align-items:center;justify-content:center}
+.wh .ib{display:inline-flex;align-items:center;justify-content:center;min-width:1.55rem;padding:0 .3rem}
+.wh #boxMode.on{background:var(--accent-soft);color:var(--accent-ink)}
+.ib.act{color:var(--accent-ink)}
+.ib.act::after{background:var(--accent)}
+.srch.open input{border:1px solid var(--line2);padding:.12rem .5rem}
+.wb{padding:.55rem .7rem}
+.rz{opacity:.35}
+.w:hover .rz{opacity:.75}
+.size{color:var(--accent-ink);font-weight:600}
+.w.moving{outline:2px dashed var(--accent-line)}
+.w.resizing{outline:2px solid var(--accent-line)}
+
+/* ========== 6. 篩選標籤（chip） ========== */
+.chip{border:1px solid var(--line2);background:transparent;color:var(--fg);border-radius:1rem;padding:.06rem .62rem;line-height:1.45}
+.chip:hover{background:var(--hover)}
+.chip.on{background:var(--accent-soft);color:var(--accent-ink);border-color:var(--accent-line);font-weight:600}
+.chip.ghost{border-style:dashed;color:var(--mut)}
+.lf .chip.k-decision.on{background:var(--t-purple-bg);color:var(--t-purple-fg);border-color:transparent}
+#tfMenu{padding:.7rem .8rem}
+.sorts li{opacity:1;background:transparent;border-color:var(--line);border-radius:var(--r-sm)}
+.sorts li:not(.on) .sk,.sorts li:not(.on) .sd{color:var(--mut)}
+.sorts li.on{border-color:var(--accent-line);background:var(--accent-soft)}
+.sorts li.dragging{box-shadow:var(--shadow-pop);background:var(--pop)}
+.sorts .sn{color:var(--accent-ink)}
+.sorts .sd{border-color:var(--line2)}
+#duePop{padding:.7rem .85rem}
+#duePop .chip.pp1.on{background:var(--t-red-bg);color:var(--t-red-fg);border-color:transparent}
+#duePop .chip.pp2.on{background:var(--t-yellow-bg);color:var(--t-yellow-fg);border-color:transparent}
+#duePop .chip.pp3.on{background:var(--t-gray-bg);color:var(--t-gray-fg);border-color:transparent}
+#duePop .dpx{border-radius:var(--r-sm);padding:0 .3rem}
+#duePop .dpx:hover{background:var(--hover);color:var(--fg)}
+
+/* ========== 7. 任務列 ========== */
+.bar{height:.32rem;border-radius:1rem;background:var(--hover2);margin:.15rem .15rem .6rem}
+li{padding:.3rem .45rem;border-radius:var(--r-sm)}
+:is(#tasks,#tasksDone) li:hover{background:var(--hover)}
+/* 狀態：Notion 的 select 標籤（淡底深字） */
+.st{font-size:.72rem;font-weight:500;line-height:1.45;padding:.02rem .45rem;border-radius:.25rem;min-width:3.2em}
+.st.todo{background:var(--t-gray-bg);color:var(--t-gray-fg)}
+.st.doing{background:var(--t-blue-bg);color:var(--t-blue-fg)}
+.st.done{background:var(--t-green-bg);color:var(--t-green-fg)}
+.st.blocked{background:var(--t-red-bg);color:var(--t-red-fg)}
+li.done .tx{color:var(--mut);text-decoration-color:color-mix(in srgb,var(--mut) 60%,transparent)}
+/* 負責人：圓角人名標 */
+li .who{background:var(--t-orange-bg);color:var(--t-orange-fg);font-weight:600;font-size:.68rem;line-height:1.45;border-radius:1rem;min-width:1.5em;text-align:center;padding:.02rem .42rem}
+/* 優先級與截止日 */
+:is(#tasks,#tasksDone) li .tpri,:is(#tasks,#tasksDone) li .tdue,:is(#tasks,#tasksDone) li .tmeta{font-size:.68rem;line-height:1.45;padding:.02rem .42rem;border-radius:.25rem;font-weight:500}
+:is(#tasks,#tasksDone) li .tpri.p1{background:var(--t-red-bg);color:var(--t-red-fg)}
+:is(#tasks,#tasksDone) li .tpri.p2{background:var(--t-yellow-bg);color:var(--t-yellow-fg)}
+:is(#tasks,#tasksDone) li .tpri.p3{background:var(--t-gray-bg);color:var(--t-gray-fg);border-color:transparent}
+:is(#tasks,#tasksDone) li .tdue{background:transparent;color:var(--mut);border-color:var(--line2)}
+:is(#tasks,#tasksDone) li .tdue.soon{background:var(--t-orange-bg);color:var(--t-orange-fg);border-color:transparent;font-weight:600}
+:is(#tasks,#tasksDone) li .tdue.over{background:var(--t-red-bg);color:var(--t-red-fg);border-color:transparent;font-weight:600}
+:is(#tasks,#tasksDone) li .tmeta{border-color:var(--line2)}
+:is(#tasks,#tasksDone) li .tmeta:hover,:is(#tasks,#tasksDone) li button.tpri:hover,:is(#tasks,#tasksDone) li button.tdue:hover,
+:is(#tasks,#tasksDone) li .tsubadd:hover,:is(#tasks,#tasksDone) li button.tnode:hover{outline:2px solid var(--accent-line);outline-offset:1px}
+li .when{font-size:.68rem;font-variant-numeric:tabular-nums}
+li .tsp i{background:var(--hover2)}
+li .tsp i b{background:var(--doing)}
+li .tsp.full i b{background:var(--done)}
+li .tsubadd,li .subadd{border-color:var(--line2);border-radius:.25rem}
+li .tnode{border-color:var(--line2);border-radius:.25rem}
+li .subs{border-left:1px solid var(--line2);margin-left:1.2rem;padding-left:.6rem}
+li .sub{padding:.1rem .3rem;border-radius:var(--r-sm)}
+li .sub:hover{background:var(--hover)}
+li .tsubt{border-radius:.2rem}
+li .tsubt:hover{background:var(--hover)}
+details.donebox{border-top:1px solid var(--line);margin-top:.5rem;padding-top:.35rem}
+details.donebox summary{color:var(--mut);font-size:.78rem;padding:.2rem .3rem;border-radius:var(--r-sm);width:max-content;max-width:100%}
+details.donebox summary:hover{background:var(--hover);color:var(--fg)}
+#tasks li.flash,#tasksDone li.flash{background:var(--accent-soft)}
+
+/* ========== 8. 事件紀錄 ========== */
+.lf{gap:.3rem;margin-bottom:.55rem;align-items:center}
+#log li{padding:.42rem .55rem;margin-bottom:.2rem;line-height:1.55}
+#log li:hover{background:var(--hover)}
+#log li.lk-decision{background:var(--soft-purple)}
+#log li.lk-decision:hover{background:color-mix(in srgb,var(--t-purple-bg) 55%,var(--soft-purple))}
+#log li.flash{background:var(--t-purple-bg)}
+.tag{background:var(--t-purple-bg);color:var(--t-purple-fg);font-weight:500;font-size:.68rem;line-height:1.45;border-radius:.25rem;padding:.02rem .42rem}
+.tm{font-size:.7rem;font-variant-numeric:tabular-nums}
+#log mark{background:var(--t-yellow-bg);color:var(--t-yellow-fg);border-radius:.15rem;padding:0 .1rem}
+
+/* ========== 9. 番茄鐘 ========== */
+.pm{gap:.55rem}
+.pm-mode{background:var(--t-red-bg);color:var(--t-red-fg);font-weight:600;font-size:.76rem;padding:.08rem .75rem}
+.pm-mode.break{background:var(--t-green-bg);color:var(--t-green-fg)}
+.pm-time{font-weight:600;letter-spacing:-.01em;color:var(--fg)}
+.pm-bar{height:.3rem;border-radius:1rem;background:var(--hover2)}
+.pm-bar i{background:var(--pm)}
+.pm-btns{gap:.45rem}
+.pm-btns button{border:1px solid var(--line2);background:transparent;border-radius:var(--r-sm);min-height:1.75rem;padding:.2rem .8rem}
+.pm-btns button:hover{background:var(--hover)}
+.pm-btns #pmGo{background:var(--pm-solid);border-color:var(--pm-solid);color:#fff;font-weight:600;min-width:6rem}
+.pm-btns #pmGo:hover{background:var(--pm-solid);filter:brightness(1.07)}
+.pm-task{color:var(--mut)}
+.pm-today{color:var(--fg)}
+.pm-week i{background:var(--pm);opacity:.8;border-radius:.2rem .2rem 0 0}
+.pm-week div{color:var(--mut)}
+
+/* ========== 10. 畫布 ========== */
+#cvVp{border:1px solid var(--line);border-radius:var(--r-sm)}
+.vp{background-image:radial-gradient(var(--dot) 1px,transparent 1px)}
+.idea{background:var(--note);border:1px solid var(--noteb);border-radius:.3rem;box-shadow:0 1px 2px rgba(15,15,15,.06);color:var(--fg);line-height:1.45}
+.idea.drag{box-shadow:var(--shadow-pop)}
+.idea .rk{color:var(--note-ink)}
+.idea.kimage,.idea.kgraph,.idea.khtml,.idea.kmd{background:var(--card);border-color:var(--line2);border-radius:var(--r-sm);box-shadow:var(--shadow-raise)}
+.idea .cap{color:var(--mut);font-weight:500}
+.idea.sel{outline:2px solid var(--accent-line)}
+.idea.lktgt{outline:2px dashed var(--accent-line)}
+.vctl button,.vinfo{background:var(--pop);border:1px solid var(--line);box-shadow:var(--shadow-raise)}
+.vctl button:hover{background:var(--pop-hi);color:var(--fg)}
+.vctl button{border-radius:var(--r-sm)}
+#cvVp .selbar{background:var(--pop);border:0;box-shadow:var(--shadow-pop);border-radius:var(--r);padding:.3rem .4rem .3rem .65rem}
+#cvVp .selbar button{background:transparent;border:1px solid var(--line2);border-radius:var(--r-sm)}
+#cvVp .selbar button:hover{background:var(--hover)}
+#cvVp .selbar button.del{color:var(--ink-red);border-color:color-mix(in srgb,var(--blocked) 45%,transparent)}
+.lkbox{border-color:var(--accent-line);background:var(--accent-soft)}
+.lks .lkl rect{fill:var(--pop);stroke:var(--line2)}
+
+/* ========== 11. Markdown 排版（Notion 的標題與區塊） ========== */
+.md{line-height:1.6}
+.md h1,.md h2,.md h3,.md h4{font-weight:600;letter-spacing:.005em}
+.md h1{font-size:1.55em;border-bottom:0;padding-bottom:0;margin-top:1.1em}
+.md h2{font-size:1.28em;border-bottom:0;padding-bottom:0;margin-top:1em}
+.md h3{font-size:1.1em}
+.md a{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--fg) 40%,transparent);text-underline-offset:.18em}
+.md a:hover{text-decoration-color:var(--fg)}
+.md code{color:var(--ink-code);background:rgba(135,131,120,.15);border-radius:.25em}
+.md pre{background:var(--code-bg);border:0;border-radius:var(--r-sm);padding:.8em 1em}
+.md pre code{color:var(--fg)}
+.md blockquote{border-left:3px solid currentColor;background:none;color:var(--fg);border-radius:0;padding:.05em .9em}
+.md hr{border-top-color:var(--line2)}
+.md th,.md td{border-color:var(--line2)}
+.md th{background:var(--code-bg);font-weight:600;color:var(--fg)}
+.md tbody tr:nth-child(even) td{background:transparent}
+.mdeb button{border:1px solid var(--line2);background:transparent;border-radius:var(--r-sm)}
+.mdeb button:hover{background:var(--hover)}
+.mdeb .mdok{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.mdeb .mdok:hover{background:var(--accent);filter:brightness(1.08)}
+
+/* ========== 12. 今天摘要（滑過「目前焦點」） ========== */
+body #todayPop .tf{color:var(--fg);font-weight:600;font-size:1rem;line-height:1.45;margin-bottom:.5rem}
+body #todayPop h4{color:var(--mut);font-size:.7rem}
+body #todayPop h4 .n{background:var(--hover2);color:var(--fg)}
+body #todayPop h4.warn .n{background:var(--t-red-bg);color:var(--t-red-fg)}
+body #todayPop .stk{background:var(--soft-red);border-left:3px solid var(--blocked);border-radius:0 var(--r-sm) var(--r-sm) 0;padding:.4rem .6rem}
+body #todayPop .stk b{color:var(--ink-red)}
+body #todayPop .nx{color:var(--fg)}
+body #todayPop .sm{border-top:1px solid var(--line);padding-top:.4rem}
+body #todayPop .sm summary{border-radius:var(--r-sm);padding:.1rem .2rem;width:max-content;max-width:100%}
+body #todayPop .sm summary:hover{background:var(--hover);color:var(--fg)}
+
+/* ========== 13. 📥 收件匣 ========== */
+#ibx{padding:.7rem .85rem .75rem}
+.ibx-h b{font-weight:600}
+.ibx-x,.ibx-sx{border:0;background:transparent;border-radius:var(--r-sm);padding:.05rem .4rem}
+.ibx-x:hover,.ibx-sx:hover{background:var(--hover);color:var(--fg)}
+.ibx-go{background:var(--accent);border-color:var(--accent);border-radius:var(--r-sm);font-weight:600}
+.ibx-go:hover{filter:brightness(1.08)}
+#ibx h3{border-bottom:0;font-size:.7rem;font-weight:600;letter-spacing:.02em;margin:.8rem 0 .35rem}
+.ibx-it{border:1px solid var(--line);border-radius:var(--r-sm);background:transparent}
+.ibx-row:hover{background:var(--hover)}
+.ibx-done{border-left:3px solid var(--accent)}
+.ibx-tag{background:var(--t-gray-bg);color:var(--t-gray-fg);border:0;border-radius:.25rem;padding:.02rem .42rem}
+.ibx-sum{border-top:1px solid var(--line)}
+.ibx-note{color:var(--ink-red)}
+.ibx-b button,.ibx-orow button{border:1px solid var(--line2);background:transparent;border-radius:var(--r-sm);padding:.15rem .7rem}
+.ibx-b button:hover,.ibx-orow button:hover{background:var(--hover);border-color:var(--line2);color:var(--fg)}
+.ibx-b button.ibx-ok{background:#448361;border-color:#448361;color:#fff;font-weight:600}
+.ibx-b button.ibx-ok:hover{background:#448361;color:#fff}
+.ibx-foot{border-top:1px solid var(--line)}
+.ibx-foot button{color:var(--mut);text-decoration-color:var(--line2)}
+.ibx-foot button.on,.ibx-foot button:hover{color:var(--fg);text-decoration-color:currentColor}
+.ibx-orow{border-bottom:1px solid var(--line)}
+
+/* ========== 14. 全螢幕檢視 ========== */
+.ovh{padding:.45rem var(--gap);gap:.4rem}
+.ovh b{font-weight:600}
+.ovh button{border:0;background:transparent;border-radius:var(--r-sm);padding:.15rem .55rem;min-height:1.6rem}
+.ovh button:hover{background:var(--hover)}

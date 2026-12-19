@@ -1,0 +1,148 @@
+/* 戰情室：線條圖示＋動態效果（美術 B，12-19）。在 app.css 之後載入。
+   只管圖示（.ic，由 js/icons.js 產生）與 transition／animation／微互動；色票、字體、按鈕外框與間距照 app.css。
+   動態一律包在 prefers-reduced-motion: no-preference 裡；時間 120–220ms、ease-out。
+   不在「每次 SSE 重畫都會重建的元素」上放進場動畫：列表閃一下只跟著 .hl（資料真的變了才有）。 */
+
+/* ---------- 圖示：1.5px 線、圓角端點、單色 currentColor ---------- */
+:root{--ic-sw:.075rem;--ic-hover:color-mix(in srgb,var(--fg) 8%,transparent);--ease:cubic-bezier(.2,.7,.2,1)}
+.ic{width:1em;height:1em;flex:none;display:inline-block;vertical-align:-.14em;fill:none;stroke:currentColor;stroke-width:var(--ic-sw);
+  stroke-linecap:round;stroke-linejoin:round;overflow:visible;pointer-events:none}
+.ic *{vector-effect:non-scaling-stroke}   /* 大小不同，線寬一樣（跟著字級縮放） */
+
+/* 頂列：四顆圖示同一個大小 */
+header .hbtn:not(.pill)>.ic,.gear>button>.ic{display:block;width:1.05rem;height:1.05rem}
+.pill .ic{width:1.1em;height:1.1em;vertical-align:-.2em;margin-right:.3em}
+.pill .pmp{width:.95em;height:.95em;margin:0 0 0 .35em}
+/* 收件匣數字：圓角膠囊、外圈留一圈底色，像貼在按鈕角上 */
+.ibx-n{top:-.4rem;right:-.45rem;min-width:1.1rem;height:1.1rem;padding:0 .3rem;border-radius:999px;font-size:.62rem;line-height:1.1rem;
+  font-variant-numeric:tabular-nums;letter-spacing:0;box-shadow:0 0 0 2px var(--card)}
+
+/* 卡片標頭 */
+.wh .grip .ic{width:.95rem;height:.95rem;vertical-align:-.16em}
+.wh .fs .ic,.wh .ib .ic{width:.9rem;height:.9rem}
+.wh .tg .ic{width:1rem;height:1rem;vertical-align:-.2em}
+.wt .ic{width:1.05em;height:1.05em;vertical-align:-.18em;margin-right:.1em}
+.wh button>.ic:first-child:not(:only-child){margin-right:.05em}
+
+/* 畫布 */
+.idea .cap .ic{width:1.15em;height:1.15em;vertical-align:-.24em;margin-right:.1em}
+.idea .lkp .ic{width:.85em;height:.85em}
+.vctl button .ic{width:1.05em;height:1.05em;vertical-align:-.18em}
+.vinfo{display:flex;align-items:center;justify-content:center}
+.vinfo .ic{width:.85rem;height:.85rem}
+.lkx{display:flex;align-items:center;justify-content:center}
+.lkx .ic{width:.8rem;height:.8rem}
+.selbar button .ic{vertical-align:-.16em}
+
+/* 任務列 */
+li .tsubt{display:inline-flex;align-items:center;justify-content:center}
+li .tsubt .ic{width:1.05em;height:1.05em;transition:transform .18s var(--ease)}
+li .tsubt.open .ic{transform:rotate(90deg)}
+li .tnode .ic{width:1.1em;height:1.1em;vertical-align:-.22em}
+li .tdue .ic{width:1.05em;height:1.05em;vertical-align:-.18em;margin-right:.15em}
+li .tmeta .ic{width:1.15em;height:1.15em;vertical-align:-.22em}
+li .tsubadd .ic,li .subadd .ic{width:1em;height:1em;vertical-align:-.16em;margin-right:.1em}
+li .sub .sbx{display:inline-flex;align-items:center}
+li .sub .sbx .ic{width:1.05em;height:1.05em}
+li .sub .sdel .ic{width:1em;height:1em;vertical-align:-.16em}
+.sorts .sh{display:inline-flex;align-items:center}
+.sorts .sh .ic{width:.95rem;height:.95rem}
+.sorts .sd .ic{width:1em;height:1em;vertical-align:-.16em}
+#duePop .dpx{display:inline-flex;align-items:center}
+/* 已完成／已歸檔、今天摘要的展開箭頭：換成線條 chevron */
+details.donebox>summary,#todayPop .sm>summary{list-style:none}
+details.donebox>summary::-webkit-details-marker,#todayPop .sm>summary::-webkit-details-marker{display:none}
+details.donebox>summary::before,#todayPop .sm>summary::before{content:"";display:inline-block;width:.95em;height:.95em;margin-right:.3em;vertical-align:-.14em;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center/contain no-repeat}
+details[open].donebox>summary::before,#todayPop .sm[open]>summary::before{transform:rotate(90deg)}
+#todayPop .stk b .ic,#todayPop summary .ic{vertical-align:-.16em}
+
+/* 事件紀錄 */
+#log .totree .ic{width:1.1em;height:1.1em;vertical-align:-.2em}
+.lfq{position:relative;display:inline-flex;align-items:center;flex:0 1 8rem;min-width:5rem}
+.lfq .ic{position:absolute;left:.5rem;width:.72rem;height:.72rem;color:var(--mut)}
+.lfq input{width:100%!important}
+
+/* 收件匣、選單、全螢幕標頭 */
+.ibx-h b .ic{width:1.05em;height:1.05em;vertical-align:-.18em;margin-right:.15em}
+.ibx-x,.ibx-sx{display:inline-flex;align-items:center;padding-top:.12rem!important;padding-bottom:.12rem!important}
+.ibx-b button .ic,.ibx-orow button .ic{vertical-align:-.16em}
+.arow span .ic{width:1.1em;height:1.1em;vertical-align:-.2em;margin-right:.15em;color:var(--mut)}
+.bm .ic{vertical-align:-.15em}
+.ovh button .ic{vertical-align:-.16em}
+.pm-btns button .ic{vertical-align:-.15em}
+.pm-btns button[data-pa] .ic{width:1.05em;height:1.05em}
+
+/* 沒有外框的圖示按鈕：滑過時淡淡一塊底色（顏色用 --ic-hover，可由 app.css 改） */
+.wh .fs,.wh .tg,.ib,.wh .grip,.idea .x,.idea .up,.idea .efs,.idea .erl,.idea .emd,#log .totree,li .tsubt,li .sub .sdel,li .sub .sbx,#duePop .dpx{border-radius:.35rem}
+.wh .fs:hover,.wh .tg:hover,.ib:hover,.wh .grip:hover,.idea .x:hover,.idea .up:hover,.idea .efs:hover,.idea .erl:hover,.idea .emd:hover,
+#log .totree:hover,li .tsubt:hover,li .sub .sdel:hover,#duePop .dpx:hover{background:var(--ic-hover)}
+.wh .fs:hover,.wh .tg:hover,.wh .grip:hover,.idea .x:hover,.idea .efs:hover,.idea .erl:hover,.idea .emd:hover{color:var(--fg)}
+
+/* ---------- 動態效果 ---------- */
+@media (prefers-reduced-motion:no-preference){
+  /* 滑過：底色、邊框、文字顏色淡入；按下：微縮 */
+  button,.chip,.bm,.grip,.sorts .sh,summary,.ibx-t a{transition:background-color .15s ease-out,border-color .15s ease-out,color .15s ease-out,
+    box-shadow .15s ease-out,opacity .15s ease-out,transform .12s ease-out}
+  .wh .tg{transition:transform .2s var(--ease),color .15s ease-out,background-color .15s ease-out}
+  button:not(:disabled):not(.tg):not(.lkx):active{transform:scale(.95)}
+  .wh .tg:active{transform:scale(.9)}
+  .w.col .tg:active{transform:rotate(-90deg) scale(.9)}
+  .lkx:active{transform:translate(-50%,-50%) scale(.9)}
+  .menu .btn:active,.ibx-go:active{transform:scale(.98)}
+  #dot{transition:background-color .3s ease-out}
+  #dot.on{animation:wr-ring .7s ease-out}
+  details.donebox>summary::before,#todayPop .sm>summary::before{transition:transform .18s var(--ease)}
+
+  /* 彈出框、選單、提示：淡入＋往下 4px（關閉時淡出）；容器不重建，SSE 重畫內容不會重播 */
+  .pop,.gear .menu,#tfMenu,#duePop,#todayPop{transition:opacity .16s ease-out,transform .18s var(--ease),display .18s allow-discrete}
+  .pop:not(.open),.gear:not(.open) .menu,#tfMenu:not(.open),#duePop:not(.open),#todayPop:not(.open){opacity:0;transform:translateY(-4px);pointer-events:none}
+  #tip{transition:opacity .12s ease-out,display .12s allow-discrete}
+  #tip:not(.on){opacity:0}
+  @starting-style{
+    .pop.open,.gear.open .menu,#tfMenu.open,#duePop.open,#todayPop.open{opacity:0;transform:translateY(-4px)}
+    #tip.on{opacity:0}
+  }
+  /* 對話框、畫布元素全螢幕、卡片全螢幕：每次打開播一次 */
+  #dlg.open{animation:wr-fade .16s ease-out}
+  #dlg.open .dbox{animation:wr-rise .2s var(--ease)}
+  #ov.open{animation:wr-fade .18s ease-out}
+  .w.full{animation:wr-full .2s var(--ease)}
+  /* toast：從下方滑入，4 秒前淡出 */
+  .toast{animation:wr-toast-in .2s var(--ease),wr-toast-out .22s ease-in 3.75s forwards}
+
+  /* SSE 更新：被改到的任務列、便利貼、新進的事件紀錄淡淡閃一下（.hl 只在資料真的變了那次出現） */
+  .hl{animation:wr-flash 1.6s ease-out}
+  li.done.hl>.st.done{animation:wr-pop .32s var(--ease)}
+  /* 子任務打勾：勾勾畫出來＋輕彈；展開子任務：▸ 轉向、清單淡入（重畫時用負 delay 接續，不重播） */
+  li .sub.ck-in .sbx .ic{animation:wr-pop .3s var(--ease) both;animation-delay:var(--ckd,0ms)}
+  li .sub.ck-in .sbx .ck{stroke-dasharray:1;animation:wr-draw .26s ease-out both;animation-delay:var(--ckd,0ms)}
+  li .sub .stx{transition:color .2s ease-out}
+  li .tsubt.sl-in .ic{animation:wr-rot-open .18s var(--ease) both;animation-delay:var(--sld,0ms)}
+  li .tsubt.sl-in:not(.open) .ic{animation-name:wr-rot-close}
+  li .subs.sl-in{animation:wr-drop .18s var(--ease) both;animation-delay:var(--sld,0ms)}
+  /* 收件匣數字變了：彈一下 */
+  .ibx-n.bump{animation:wr-bump .38s var(--ease)}
+
+  /* 拖曳：卡片浮起的陰影、便利貼拿起時陰影漸深；連線把手滑過放大 */
+  .w{transition:box-shadow .18s ease-out,opacity .18s ease-out}
+  .w.moving{box-shadow:0 14px 34px #0000002e}
+  .idea{transition:box-shadow .18s ease-out}
+  .idea .lkp{transition:transform .15s var(--ease),background-color .15s ease-out,border-color .15s ease-out,color .15s ease-out}
+  .idea .lkp:hover{transform:translateY(-50%) scale(1.15)}
+  .sorts li{transition:box-shadow .15s ease-out,opacity .15s ease-out,border-color .15s ease-out}
+}
+@keyframes wr-fade{from{opacity:0}}
+@keyframes wr-rise{from{opacity:0;transform:translateY(8px) scale(.98)}}
+@keyframes wr-full{from{opacity:.35;transform:scale(.985)}}
+@keyframes wr-toast-in{from{opacity:0;transform:translate(-50%,12px)}}
+@keyframes wr-toast-out{to{opacity:0;transform:translate(-50%,6px)}}
+@keyframes wr-flash{0%,15%{background-color:var(--hl)}}
+@keyframes wr-pop{0%{transform:scale(.7);opacity:.5}55%{transform:scale(1.14);opacity:1}100%{transform:none}}
+@keyframes wr-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes wr-rot-open{from{transform:none}}
+@keyframes wr-rot-close{from{transform:rotate(90deg)}}
+@keyframes wr-drop{from{opacity:0;transform:translateY(-4px)}}
+@keyframes wr-bump{0%{transform:scale(1)}35%{transform:scale(1.28)}100%{transform:scale(1)}}
+@keyframes wr-ring{from{box-shadow:0 0 0 0 color-mix(in srgb,var(--done) 55%,transparent)}to{box-shadow:0 0 0 .45rem transparent}}

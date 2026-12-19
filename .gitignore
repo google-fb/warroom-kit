@@ -1,0 +1,11 @@
+template/warroom/boards/*
+template/warroom/media/*
+!template/warroom/boards/.gitkeep
+!template/warroom/media/.gitkeep
+**/bak/
+**/archive/
+*.log
+*.lock
+*.tmp
+__pycache__/
+.DS_Store

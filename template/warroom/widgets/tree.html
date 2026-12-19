@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>戰情室決策樹</title>
+<!-- 戰情室決策樹：畫 state.tree（由 tree.py 編輯）。資料由戰情室頁面用 postMessage 送進來；這頁在沙盒裡，只能看。
+     ?view=compact：窄卡片用的小字版。
+     收：{type:"warroom", theme, board, state:{title,tasks,pomoLog,log,tree}}
+         {type:"warroom-tree-focus", id?, src?, panel?}   依節點 id 或決策 id（src，例如 d5）標亮約 2 秒並捲到眼前；panel:true 順便打開右側側欄
+     送：{type:"warroom-tree-select", id, src, go?}    使用者點了節點（src 沒有時為 null）；側欄裡按「↗ 在事件紀錄看」時 go:true
+         {type:"warroom-tree-gotask", id}          側欄裡點了任務 → 戰情室捲到任務卡那一筆
+         {type:"warroom-tree-link", node, task}    側欄「＋ 綁任務」挑了任務（node:null＝解除綁定）；由戰情室呼叫伺服器
+     點節點：右側打開側欄（約 240px），列出這一步的文字、綁在上面的任務（state.tasks 的 node）、相關事件
+     （src 那筆決策＋提到這些任務的紀錄）。側欄開著時，右邊的縮放按鈕往左移。
+     有 src 的節點：文字與時間一律從 state.log 依 id 查（單一資料來源）；沒有 src 的節點用自己的 label。 -->
+<style>
+:root{--bg:#ffffff;--fg:#1f2430;--mut:#6b7280;--line:#c9ced6;--card:#f6f7f9;
+  --blue:#2563eb;--blueBg:#eff5ff;--gray:#9aa3af;--grayBg:#fafafa;--orange:#ea580c;--orangeBg:#fff4ec;--hl:#a855f7}
+:root[data-theme=dark]{--bg:#181c23;--fg:#e6e8ec;--mut:#9aa3af;--line:#3a404b;--card:#20252e;
+  --blue:#60a5fa;--blueBg:#1b2a44;--gray:#6b7280;--grayBg:#1d2128;--orange:#fb923c;--orangeBg:#3a2414;--hl:#c084fc}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.4 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif}
+#wrap{position:relative;height:100%;display:flex;flex-direction:column;padding:8px 10px;box-sizing:border-box}
+#sub{zoom:var(--u,1);color:var(--mut);font-size:12px;margin-bottom:4px}
+#scroll{flex:1;min-height:0;overflow:auto}
+#plot svg{display:block;margin:0 auto}
+#legend{zoom:var(--u,1);display:flex;flex-wrap:wrap;gap:4px 14px;padding-top:6px;border-top:1px solid var(--line);margin-top:4px;font-size:11px;color:var(--mut)}
+#legend span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+#tip{position:absolute;pointer-events:none;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:calc(6px*var(--u,1)) calc(10px*var(--u,1));font-size:calc(14px*var(--u,1));line-height:1.45;box-shadow:0 4px 12px #0003;display:none;max-width:calc(340px*var(--u,1));white-space:normal;z-index:5}
+#tip .k{color:var(--mut)}
+/* 縮放與跳轉按鈕：直排在右邊、垂直置中（R：全螢幕時滑鼠不用移到右下角） */
+#zc{position:absolute;right:24px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:4px;z-index:4;opacity:.55;transition:opacity .15s}
+#wrap:hover #zc{opacity:1}
+#zc button{font:inherit;font-size:18px;width:34px;height:34px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;cursor:pointer;padding:0;line-height:1}
+#zc button:hover{border-color:var(--blue);color:var(--blue)}
+#scroll.pan{cursor:grabbing}
+body.compact #zc{right:22px}body.compact #zc button{width:30px;height:30px;font-size:16px}
+#zc{gap:6px}
+#zc button[data-z=in]{margin-top:8px}
+.empty{color:var(--mut);margin:24px auto;text-align:center;max-width:320px}
+body.compact #wrap{padding:4px 6px}
+body.compact #sub{font-size:11px;margin-bottom:2px}
+body.compact #legend{font-size:10px;gap:2px 10px}
+/* SVG */
+.ed{fill:none;stroke-width:2}
+.ed.blue{stroke:var(--blue)}
+.ed.gray{stroke:var(--gray);stroke-dasharray:6 5}
+.ed.orange{stroke:var(--orange);stroke-dasharray:6 5}
+.jp{fill:none;stroke:var(--blue);stroke-width:1.6;stroke-dasharray:2 4;stroke-linecap:round}
+.jl{fill:var(--blue);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.nd{cursor:pointer}
+.nd rect.bx{stroke-width:1.5}
+.nd text.lb{fill:var(--fg)}
+.st-root rect.bx{fill:var(--card);stroke:var(--fg)}
+.st-root text.lb{font-weight:700}
+.st-chosen rect.bx,.st-done rect.bx,.st-doing rect.bx{fill:var(--blueBg);stroke:var(--blue);stroke-width:2}
+.st-unchosen rect.bx{fill:var(--grayBg);stroke:var(--gray);stroke-dasharray:5 4}
+.st-unchosen text.lb{fill:var(--mut)}
+.st-pending rect.bx{fill:var(--orangeBg);stroke:var(--orange);stroke-dasharray:5 4}
+.nd:hover rect.bx{filter:brightness(.97)}
+.cap.gray{fill:var(--mut)}.cap.orange{fill:var(--orange)}.cap.blue{fill:var(--blue)}
+.pill rect{fill:var(--orangeBg);stroke:var(--orange);stroke-width:1.2}
+.pill text{fill:var(--orange);font-weight:600}
+.oc circle{fill:var(--blue);stroke:var(--bg);stroke-width:2}
+.oc text{fill:#fff;font-weight:700}
+:root[data-theme=dark] .oc text{fill:#0b1220}
+.nd rect.hlb{fill:none;stroke:var(--hl);stroke-width:4;opacity:0;transition:opacity .25s}
+.nd.hl rect.hlb{opacity:1}
+.nd.pnsel rect.bx{stroke:var(--hl);stroke-width:2.5}
+/* 右側側欄：這一步帶出的任務與事件 */
+#pn{zoom:var(--u,1);position:absolute;top:0;right:0;bottom:0;width:min(240px,calc(64vw / var(--u,1)));background:var(--bg);border-left:1px solid var(--line);
+  box-shadow:-6px 0 18px #0002;z-index:6;display:none;flex-direction:column;font-size:12px;line-height:1.4}
+body.pn #pn{display:flex}
+body.pn #zc{right:calc(min(240px,64%) + 14px)}
+#pn .ph{display:flex;align-items:flex-start;gap:6px;padding:8px 8px 6px;border-bottom:1px solid var(--line)}
+#pn .ph .pt{flex:1;min-width:0}
+#pn .ph b{display:block;font-size:12.5px;word-break:break-word;max-height:7.2em;overflow:auto}
+#pn .k{color:var(--mut);font-size:11px}
+#pn button{font:inherit;cursor:pointer;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:1px 7px}
+#pn button:hover{border-color:var(--blue);color:var(--blue)}
+#pn .px{border:0;font-size:14px;padding:0 4px;color:var(--mut)}
+#pn .pb{flex:1;overflow:auto;padding:4px 8px 10px}
+#pn h4{margin:10px 0 4px;font-size:11px;color:var(--mut);font-weight:600;display:flex;align-items:center;gap:6px}
+#pn h4 .n{background:var(--line);color:var(--fg);border-radius:8px;padding:0 6px;font-size:10px}
+#pn h4 .padd{margin-left:auto;font-size:11px;border-style:dashed}
+#pn .pnote{margin-top:6px;color:var(--mut)}
+#pn .tk{display:flex;align-items:center;gap:5px;padding:3px 4px;border-radius:5px;cursor:pointer}
+#pn .tk:hover{background:var(--card)}
+#pn .tk .tt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pn .tk.done .tt{text-decoration:line-through;color:var(--mut)}
+#pn .tk .ux{flex:none;border:1px solid transparent;background:none;color:var(--mut);padding:1px 6px;font-size:12px;opacity:.55;margin-right:2px}
+#pn .tk:hover .ux{opacity:1}
+#pn .tk .ux:hover{color:#dc2626;border-color:#dc2626}
+#pn .sp{flex:none;font-size:10px;padding:0 6px;border-radius:8px;color:#fff;background:#9aa3af}
+#pn .sp.doing{background:#2563eb}#pn .sp.done{background:#16a34a}#pn .sp.blocked{background:#dc2626}
+#pn .pick{border:1px dashed var(--blue);border-radius:6px;padding:4px;margin:2px 0 6px;max-height:50%;overflow:auto}
+#pn .pick .pkh{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:11px;padding:0 2px 3px}
+#pn .pick .pkh button{margin-left:auto;font-size:11px}
+#pn .ev{padding:3px 2px;border-bottom:1px solid var(--line);word-break:break-word}
+#pn .ev.dec{background:var(--blueBg);border-radius:5px;padding:4px 5px;border-bottom:0;margin-bottom:3px}
+#pn .ev .tag{font-size:10px;color:#fff;background:#8e4ec6;border-radius:6px;padding:0 5px;margin-right:4px}
+#pn .ev .pgo{font-size:11px;padding:0 5px;margin-left:4px}
+/* ── Notion 風格覆寫（美術 agent A，12-19）：只改顏色、邊框、陰影、圓角；版面與圖示不動 ── */
+:root{--bg:#ffffff;--fg:#37352f;--mut:#6f6e69;--line:rgba(55,53,47,.16);--card:#f7f7f5;--hover:rgba(55,53,47,.06);
+  --blue:#1f74c9;--blueBg:#e7f3f8;--gray:#9b9a97;--grayBg:#f7f7f5;--orange:#a8520e;--orangeBg:#fbecdd;--hl:#9065b0;
+  --t-gray-bg:#e3e2e0;--t-gray-fg:#32302c;--t-blue-bg:#d3e5ef;--t-blue-fg:#183347;--t-green-bg:#dbeddb;--t-green-fg:#1c3829;
+  --t-red-bg:#ffe2dd;--t-red-fg:#5d1715;--t-purple-bg:#e8deee;--t-purple-fg:#412454;
+  --shadow-pop:0 0 0 1px rgba(15,15,15,.05),0 3px 6px rgba(15,15,15,.08),0 9px 24px rgba(15,15,15,.16)}
+:root[data-theme=dark]{--bg:#202020;--fg:#dcdcdb;--mut:#9b9b9b;--line:rgba(255,255,255,.13);--card:#2a2a2a;--hover:rgba(255,255,255,.055);
+  --blue:#529cca;--blueBg:#1e3242;--gray:#7f7f7f;--grayBg:#252525;--orange:#d08a55;--orangeBg:#3a2a1d;--hl:#9d68d3;
+  --t-gray-bg:#5a5a5a;--t-gray-fg:#ececeb;--t-blue-bg:#28456c;--t-blue-fg:#ececeb;--t-green-bg:#2b593f;--t-green-fg:#ececeb;
+  --t-red-bg:#6e3630;--t-red-fg:#ececeb;--t-purple-bg:#492f64;--t-purple-fg:#ececeb;
+  --shadow-pop:0 0 0 1px rgba(255,255,255,.09),0 3px 6px rgba(0,0,0,.25),0 9px 24px rgba(0,0,0,.45)}
+html,body{-webkit-font-smoothing:antialiased}
+#tip{background:var(--bg);border:0;border-radius:6px;box-shadow:var(--shadow-pop)}
+#zc button{border:1px solid var(--line);background:var(--bg);border-radius:6px;box-shadow:0 1px 2px rgba(15,15,15,.06)}
+#zc button:hover{border-color:var(--line);color:var(--fg);background:var(--card)}
+#pn{border-left:1px solid var(--line);box-shadow:-4px 0 16px rgba(15,15,15,.08)}
+#pn button{border-color:var(--line);background:transparent;border-radius:4px}
+#pn button:hover{border-color:var(--line);color:var(--fg);background:var(--hover)}
+#pn .px{border:0}
+#pn h4 .n{background:var(--hover);color:var(--fg)}
+#pn .tk:hover{background:var(--hover)}
+#pn .tk .ux:hover{color:#d44c47;border-color:transparent;background:var(--hover)}
+#pn .sp{background:var(--t-gray-bg);color:var(--t-gray-fg);border-radius:3px;font-weight:500}
+#pn .sp.doing{background:var(--t-blue-bg);color:var(--t-blue-fg)}#pn .sp.done{background:var(--t-green-bg);color:var(--t-green-fg)}#pn .sp.blocked{background:var(--t-red-bg);color:var(--t-red-fg)}
+#pn .pick{border:1px solid var(--line);border-radius:6px;background:var(--card)}
+#pn .ev .tag{background:var(--t-purple-bg);color:var(--t-purple-fg);border-radius:3px;font-weight:500}
+#legend{border-top-color:var(--line)}
+/* 線條圖示＋輕動態（美術 B 12-19） */
+.ic{width:1em;height:1em;display:inline-block;vertical-align:-.14em;fill:none;stroke:currentColor;stroke-width:1.6px;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.ic *{vector-effect:non-scaling-stroke}
+#zc button{display:flex;align-items:center;justify-content:center}
+#zc .ic{width:18px;height:18px}
+body.compact #zc .ic{width:16px;height:16px}
+@media (prefers-reduced-motion:no-preference){
+  #zc button,#pn button,#pn .tk{transition:background-color .15s ease-out,border-color .15s ease-out,color .15s ease-out,transform .12s ease-out}
+  #zc button:active,#pn button:active{transform:scale(.94)}
+  body.pn #pn{animation:wr-pn-in .2s cubic-bezier(.2,.7,.2,1)}
+  @keyframes wr-pn-in{from{transform:translateX(16px);opacity:0}}
+}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="sub">等待資料…</div><div id="scroll"><div id="plot"></div></div><div id="legend" hidden></div><div id="tip"></div>
+<div id="pn" role="complementary" aria-label="這一步帶出的任務與事件"></div>
+<div id="zc"><button data-z="new" title="跳到最新的決策"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14M18 13l-6-6-6 6M12 7v14"/></svg></button><button data-z="old" title="跳到最早（起點）"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17V3M6 11l6 6 6-6M19 21H5"/></svg></button><button data-z="dir" title="切換方向：最新在上（地層）／最早在上"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 16-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16"/></svg></button><button data-z="in" title="放大（也可以 Ctrl／⌘＋滾輪）"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button data-z="out" title="縮小"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><button data-z="fit" title="回預設大小"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button></div></div>
+<script>
+/* 線條圖示（和戰情室 js/icons.js 同一套；美術 B 12-19） */
+const IC={x:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',go:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>'};
+/* ── 純計算（不碰 DOM，node 可直接測）────────────────────────── */
+const STATUS_TXT={root:"根",chosen:"已選",unchosen:"沒選（保留）",pending:"待決定",doing:"進行中",done:"完成"};
+const CAPTION={unchosen:["沒選（保留）","gray"],pending:["待決定","orange"],doing:["進行中","blue"]};
+const EDGE_COLOR={chosen:"blue",done:"blue",doing:"blue",unchosen:"gray",pending:"orange",root:"gray"};
+const PILL_TXT="⏸ 擱置在這裡";
+const OPTS={
+  normal:{fs:13,capFs:11,bh:34,padX:12,minW:56,maxW:240,gapX:18,gapY:66,rowH:20,minScale:0.55},
+  compact:{fs:11,capFs:10,bh:26,padX:8,minW:42,maxW:200,gapX:10,gapY:52,rowH:16,minScale:0.5}};
+
+function textW(s,fs){let w=0;for(const ch of String(s))w+=ch.codePointAt(0)<0x80?fs*0.58:fs;return w}
+function fit(s,maxPx,fs){s=String(s??"");if(textW(s,fs)<=maxPx)return s;let out="",w=fs;
+  for(const ch of s){const cw=textW(ch,fs);if(w+cw>maxPx)break;out+=ch;w+=cw}return out+"…"}
+function bez(p0,p1,p2,p3,t){const u=1-t;return u*u*u*p0+3*u*u*t*p1+3*u*t*t*p2+t*t*t*p3}
+
+/* 版面：每個節點先量「腳印寬」（方塊、說明字、擱置標籤取最寬＋間距），子樹寬＝max(自己, 子樹寬總和)；
+   同層兄弟依序排在父節點分到的區間裡，所以不會重疊。父節點置中在子節點上方（夾在自己的區間內）。 */
+function layoutTree(T,O){
+  const N=(T&&Array.isArray(T.nodes))?T.nodes:[],textOf=O.textOf||(n=>n.label||"");
+  const byId=new Map();N.forEach(n=>{if(n&&n.id!=null&&!byId.has(n.id))byId.set(n.id,n)});
+  const kids=new Map(),roots=[];
+  for(const n of byId.values()){const p=n.parent;
+    if(p!=null&&p!==n.id&&byId.has(p)){if(!kids.has(p))kids.set(p,[]);kids.get(p).push(n)}else roots.push(n)}
+  const pillW=textW(PILL_TXT,O.capFs)+16,levelH=O.bh+2*O.rowH+O.gapY;
+  const seen=new Set(),recs=[],R={};
+  function build(n,depth){seen.add(n.id);
+    const full=textOf(n),label=fit(full,O.maxW-2*O.padX,O.fs),st=STATUS_TXT[n.status]?n.status:"pending";
+    const shown=(st==="done"?"✓ ":"")+label,bw=Math.max(O.minW,textW(shown,O.fs)+2*O.padX);
+    const cap=CAPTION[st]||null,ch=(kids.get(n.id)||[]).filter(c=>!seen.has(c.id));
+    const r={id:n.id,n,status:st,label:shown,full,bw,bh:O.bh,cap,depth,kids:[]};
+    recs.push(r);R[n.id]=r;
+    ch.forEach(c=>seen.add(c.id));
+    r.kids=ch.map(c=>{seen.delete(c.id);return build(c,depth+1)});
+    r.pill=r.kids.some(k=>k.status==="pending");
+    r.fw=Math.max(bw,cap?textW(cap[0],O.capFs):0,r.pill?pillW:0)+O.gapX;
+    r.sw=Math.max(r.fw,r.kids.reduce((a,k)=>a+k.sw,0));
+    return r}
+  const tops=[];roots.forEach(n=>{if(!seen.has(n.id))tops.push(build(n,0))});
+  for(const n of byId.values())if(!seen.has(n.id))tops.push(build(n,0));   // 有環的節點當成另一棵
+  function place(r,left){
+    if(r.kids.length){const tot=r.kids.reduce((a,k)=>a+k.sw,0);let x=left+(r.sw-tot)/2;
+      r.kids.forEach(k=>{place(k,x);x+=k.sw});
+      const mid=(r.kids[0].x+r.kids[r.kids.length-1].x)/2;
+      r.x=Math.min(left+r.sw-r.fw/2,Math.max(left+r.fw/2,mid))}
+    else r.x=left+r.sw/2;
+    r.y=r.depth*levelH;r.left=left}
+  let x0=0;tops.forEach(r=>{place(r,x0);x0+=r.sw});
+  const slot=r=>(r.cap?O.rowH:0)+(r.pill?O.rowH+2:0);
+  recs.forEach(r=>{r.capY=r.y+r.bh+O.rowH*0.75;r.pillY=r.y+r.bh+(r.cap?O.rowH:0)+3;r.outY=r.y+r.bh+slot(r)+2});
+  const edges=[];
+  recs.forEach(p=>p.kids.forEach(c=>{
+    const sx=p.x,sy=p.outY,ex=c.x,ey=c.y,my=(sy+ey)/2;
+    const e={from:p.id,to:c.id,color:EDGE_COLOR[c.status]||"gray",d:`M${sx},${sy}C${sx},${my} ${ex},${my} ${ex},${ey}`,order:null};
+    if(c.n.order!=null&&c.n.order!==""&&(c.status==="chosen"||c.status==="done"||c.status==="doing")){
+      e.order=c.n.order;e.ox=bez(sx,sx,ex,ex,0.78);e.oy=bez(sy,my,my,ey,0.78)}
+    edges.push(e)}));
+  const jumps=[];
+  ((T&&Array.isArray(T.jumps))?T.jumps:[]).forEach(j=>{const A=R[j&&j.from],B=R[j&&j.to];if(!A||!B||A===B)return;
+    const dir=B.x>=A.x?1:-1,sx=A.x+dir*A.bw/2,sy=A.y+A.bh/2,ex=B.x-dir*B.bw/2,ey=B.y+B.bh/2;
+    let c1x,c1y,c2x,c2y;
+    if(A.depth===B.depth){const bow=-(O.bh/2+O.gapY*0.6);c1x=sx+(ex-sx)*0.2;c2x=sx+(ex-sx)*0.8;c1y=sy+bow*4/3;c2y=ey+bow*4/3}
+    else{const k=Math.max(40,Math.abs(ex-sx)*0.4);c1x=sx+dir*k;c2x=ex-dir*k;c1y=sy;c2y=ey}
+    const lx=bez(sx,c1x,c2x,ex,0.5),ly=bez(sy,c1y,c2y,ey,0.5);
+    const label="先跳去做 "+fit(B.full,O.fs*8,O.capFs);
+    jumps.push({from:A.id,to:B.id,d:`M${sx},${sy}C${c1x},${c1y} ${c2x},${c2y} ${ex},${ey}`,lx,ly:ly-5,label,lw:textW(label,O.capFs)})});
+  let bx0=Infinity,by0=Infinity,bx1=-Infinity,by1=-Infinity;
+  const grow=(a,b,c,d)=>{bx0=Math.min(bx0,a);by0=Math.min(by0,b);bx1=Math.max(bx1,c);by1=Math.max(by1,d)};
+  recs.forEach(r=>grow(r.x-r.fw/2,r.y,r.x+r.fw/2,r.outY));
+  jumps.forEach(j=>grow(j.lx-j.lw/2-4,j.ly-O.capFs-4,j.lx+j.lw/2+4,j.ly+4));
+  if(!recs.length){bx0=by0=0;bx1=by1=1}
+  return {recs,byId:R,edges,jumps,pillW,box:{x:bx0-8,y:by0-10,w:bx1-bx0+16,h:by1-by0+20}};
+}
+
+/* ── 畫面 ─────────────────────────────────────────────────── */
+if(typeof document!=="undefined"){
+const COMPACT=new URLSearchParams(location.search).get("view")==="compact",O=OPTS[COMPACT?"compact":"normal"];
+if(COMPACT)document.body.classList.add("compact");
+let DATA=null,LAST=null,PENDING_FOCUS=null,hlTimer=null;
+const $=id=>document.getElementById(id),sub=$("sub"),plot=$("plot"),scroll=$("scroll"),tip=$("tip"),legend=$("legend");
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function decisionMap(S){const m=new Map();(S.log||[]).forEach(e=>{if(e&&e.id!=null&&!m.has(e.id))m.set(e.id,e)});return m}
+function textOfFor(D){return n=>{if(n.src){const e=D.get(n.src);return e?(e.msg??""):(n.label||"（找不到決策 "+n.src+"）")}return n.label||""}}
+function showTip(html,x,y){tip.innerHTML=html;tip.style.display="block";
+  const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.min(innerWidth-w-4,Math.max(4,x+12))+"px";
+  tip.style.top=(y-h-10<4?Math.min(innerHeight-h-4,y+16):y-h-10)+"px"}
+const hideTip=()=>{tip.style.display="none"};
+function tipHtml(r,D){const n=r.n,e=n.src?D.get(n.src):null,t=e?e.t:n.t;let h=`<div><b>${esc(r.full)}</b></div>`;
+  h+=`<div class="k">${esc(STATUS_TXT[r.status])}${n.order!=null&&n.order!==""?"・第 "+esc(n.order)+" 個":""}・${esc(n.id)}</div>`;
+  if(n.note)h+=`<div>備註：${esc(n.note)}</div>`;
+  if(n.src)h+=`<div class="k">來源決策 ${esc(n.src)}${e?"":"（紀錄裡找不到）"}</div>`;
+  if(t)h+=`<div class="k">時間 ${esc(t)}</div>`;
+  return h}
+function legendHtml(){const sw=(c,dash)=>`<svg width="26" height="10"><line x1="1" y1="5" x2="25" y2="5" stroke="var(--${c})" stroke-width="2" ${dash?`stroke-dasharray="${dash}"`:""}/></svg>`;
+  return `<span>${sw("blue")}<svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="var(--blue)"/><text x="7" y="10.5" text-anchor="middle" font-size="9" fill="var(--bg)" font-weight="700">1</text></svg>已選（數字＝實際順序）</span>`
+   +`<span>${sw("gray","6 5")}沒選（保留）</span><span>${sw("orange","6 5")}待決定</span>`
+   +`<span style="color:var(--orange)">⏸ 擱置在這裡＝這個分岔還沒選</span>`
+   +`<span><svg width="30" height="10"><path d="M1,7 Q15,0 26,6" fill="none" stroke="var(--blue)" stroke-width="1.6" stroke-dasharray="2 4" stroke-linecap="round"/><path d="M24,3 L29,7 L23,8Z" fill="var(--blue)"/></svg>先跳去做（不是樹枝）</span>`}
+const ZKEY="wr.treeZoom2."+(new URLSearchParams(location.search).get("view")||"normal");
+let ZOOM=(()=>{try{return parseFloat(localStorage.getItem(ZKEY))||1}catch(e){return 1}})();
+let DIR_UP=(()=>{try{return localStorage.getItem("wr.treeDir")!=="down"}catch(e){return true}})();   // 預設最新在上
+function newestRec(){   // 最新＝順序號碼最大的；都沒有就用最後加進來的
+  if(!LAST)return null;const R=LAST.L.recs;let best=null;
+  R.forEach(r=>{const o=r.n.order;if(o!=null&&(!best||o>best.n.order))best=r});
+  return best||R[R.length-1];
+}
+function jumpEnd(newest,smooth=true){
+  if(!LAST)return;const R=LAST.L.recs,r=newest?newestRec():R.find(x=>x.status==="root")||R[0];if(!r)return;
+  const g=[...plot.querySelectorAll(".nd")].find(el=>el.dataset.id===String(r.id));if(!g)return;
+  try{g.scrollIntoView({block:"center",inline:"center",behavior:smooth?"smooth":"auto"})}catch(e){g.scrollIntoView()}
+}
+function draw(){
+  if(!DATA)return;hideTip();
+  const S=DATA,T=S.tree,D=decisionMap(S),nodes=(T&&Array.isArray(T.nodes))?T.nodes:[];
+  if(!nodes.length){sub.textContent="決策樹";plot.innerHTML='<div class="empty">還沒有決策樹。跟 Claude 說：幫我加一個分岔…</div>';legend.hidden=true;LAST=null;return}
+  const L=layoutTree(T,Object.assign({},O,{textOf:textOfFor(D)}));LAST={L,D};
+  const nPend=L.recs.filter(r=>r.status==="pending").length,nFork=L.recs.filter(r=>r.pill).length;
+  sub.textContent="決策樹・"+L.recs.length+" 個節點"+(nPend?"・"+nFork+" 個分岔擱置中（"+nPend+" 條待決定）":"");
+  // 預設大小＝剛好塞滿可見區域（寬和高都考慮），空間大就放大（最多 2 倍），空間小最小縮到 minScale 再捲動
+  const b=L.box,avail=Math.max(120,scroll.clientWidth-4),availH=Math.max(120,scroll.clientHeight-4),
+    sc=Math.max(O.minScale,Math.min(2,avail/b.w))*ZOOM;   // 以寬度為準：字夠大，太高就往下捲（availH 留給之後用）
+  let s=`<svg width="${b.w*sc}" height="${b.h*sc}" viewBox="${b.x} ${b.y} ${b.w} ${b.h}" role="img" aria-label="決策樹" font-size="${O.fs}">`
+    +`<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10Z" fill="var(--blue)"/></marker></defs>`;
+  // 地層模式（UP）：上下翻轉，最新的決策在最上面、根（最早）在最下面。線整組翻轉；字和方塊重新算 y，字才不會倒過來
+  const UP=DIR_UP,M=2*b.y+b.h,F=y=>UP?M-y:y,RY=(y,h)=>UP?M-y-h:y,TY=(ty,fs)=>UP?M-(ty-fs*0.36)+fs*0.36:ty;
+  s+=UP?`<g transform="matrix(1 0 0 -1 0 ${M})">`:"<g>";
+  L.edges.forEach(e=>s+=`<path class="ed ${e.color}" d="${e.d}"/>`);
+  L.jumps.forEach(j=>s+=`<path class="jp" d="${j.d}" marker-end="url(#ah)"/>`);
+  s+="</g>";
+  L.recs.forEach(r=>{const x=r.x-r.bw/2;
+    s+=`<g class="nd st-${r.status}" data-id="${esc(r.id)}"><rect class="hlb" x="${x-4}" y="${RY(r.y-4,r.bh+8)}" width="${r.bw+8}" height="${r.bh+8}" rx="11"/>`
+      +`<rect class="bx" x="${x}" y="${RY(r.y,r.bh)}" width="${r.bw}" height="${r.bh}" rx="8"/>`
+      +`<text class="lb" x="${r.x}" y="${TY(r.y+r.bh/2+O.fs*0.36,O.fs)}" text-anchor="middle">${esc(r.label)}</text>`;
+    if(r.cap)s+=`<text class="cap ${r.cap[1]}" x="${r.x}" y="${UP?RY(r.y,r.bh)-6:r.capY}" text-anchor="middle" font-size="${O.capFs}">${esc(r.cap[0])}</text>`;
+    if(r.pill){const py=UP?RY(r.y,r.bh)-(r.cap?O.rowH:0)-3-(O.rowH-2):r.pillY;
+      s+=`<g class="pill"><rect x="${r.x-L.pillW/2}" y="${py}" width="${L.pillW}" height="${O.rowH-2}" rx="${(O.rowH-2)/2}"/><text x="${r.x}" y="${py+(O.rowH-2)/2+O.capFs*0.36}" text-anchor="middle" font-size="${O.capFs}">${PILL_TXT}</text></g>`}
+    s+=`</g>`});
+  L.edges.forEach(e=>{if(e.order==null)return;const rr=O.capFs*0.8+(String(e.order).length>1?2:0);
+    s+=`<g class="oc"><circle cx="${e.ox}" cy="${F(e.oy)}" r="${rr}"/><text x="${e.ox}" y="${F(e.oy)+O.capFs*0.36}" text-anchor="middle" font-size="${O.capFs}">${esc(e.order)}</text></g>`});
+  L.jumps.forEach(j=>s+=`<text class="jl" x="${j.lx}" y="${TY(j.ly,O.capFs)}" text-anchor="middle" font-size="${O.capFs}">${esc(j.label)}</text>`);
+  const first=!plot.querySelector("svg"),keep=[scroll.scrollLeft,scroll.scrollTop];
+  plot.innerHTML=s+"</svg>";scroll.scrollLeft=keep[0];scroll.scrollTop=keep[1];
+  if(first&&!PENDING_FOCUS)setTimeout(()=>jumpEnd(true,false),0);   // 一打開就對準最新的一步
+  legend.innerHTML=legendHtml();legend.hidden=false;
+  if(PENDING_FOCUS){const f=PENDING_FOCUS;PENDING_FOCUS=null;focusNode(f)}
+  renderPanel();
+}
+/* ---- 右側側欄：點節點打開；列出這一步的文字、綁在上面的任務、相關事件。綁／解除綁定交給戰情室（這頁沒有寫入權限） ---- */
+const pn=$("pn"),RK={doing:0,blocked:1,todo:2,done:3},STS_ZH={todo:"未開始",doing:"進行中",done:"完成",blocked:"卡住"};
+let PANEL=null,PICK=false;
+const toParent=m=>{try{parent.postMessage(m,"*")}catch(err){}};
+function openPanel(id){if(PANEL!==id)PICK=false;PANEL=id;renderPanel()}
+function closePanel(){PANEL=null;PICK=false;renderPanel()}
+function relatedEvents(S,n,linked){   // 這一步的決策紀錄＋提到綁定任務（ID 或任務文字）的紀錄，新的在上
+  const L=S.log||[],dec=n.src?L.find(e=>e&&e.id===n.src):null,out=[];
+  const reId=t=>new RegExp("(^|[^A-Za-z0-9_])"+String(t.id).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"($|[^A-Za-z0-9_])");
+  const M=linked.map(t=>({re:reId(t),tx:t.text||""}));
+  if(M.length)for(let i=L.length-1;i>=0&&out.length<30;i--){const e=L[i];if(!e||e===dec)continue;const m=e.msg||"";
+    if(M.some(x=>x.re.test(m)||(x.tx&&m.includes(x.tx))))out.push(e)}
+  return {dec,rest:out};
+}
+function pill(t){return `<span class="sp ${esc(t.status)}">${esc(STS_ZH[t.status]||t.status||"")}</span>`}
+function renderPanel(){
+  document.body.classList.toggle("pn",PANEL!=null);
+  plot.querySelectorAll(".nd.pnsel").forEach(el=>el.classList.remove("pnsel"));
+  if(PANEL==null){pn.innerHTML="";return}
+  const r=LAST&&LAST.L.byId[PANEL];
+  if(!r){PANEL=null;PICK=false;document.body.classList.remove("pn");pn.innerHTML="";return}
+  const g=[...plot.querySelectorAll(".nd")].find(el=>el.dataset.id===String(r.id));if(g)g.classList.add("pnsel");
+  const S=DATA||{},T=Array.isArray(S.tasks)?S.tasks:[],n=r.n,linked=T.filter(t=>t&&t.node===r.id);
+  const keep=(pn.querySelector(".pb")||{}).scrollTop||0;
+  let h=`<div class="ph"><div class="pt"><b>${esc(r.full)}</b><div class="k">${esc(STATUS_TXT[r.status])}${n.order!=null&&n.order!==""?"・第 "+esc(n.order)+" 個":""}・${esc(n.id)}</div></div><button class="px" data-p="close" title="關閉側欄">${IC.x}</button></div><div class="pb">`;
+  if(n.note)h+=`<div class="pnote">備註：${esc(n.note)}</div>`;
+  h+=`<h4>帶出的任務<span class="n">${linked.length}</span><button class="padd" data-p="pick" title="挑一筆未完成的任務綁到這一步">${PICK?"收起":"＋ 綁任務"}</button></h4>`;
+  if(PICK){const O=T.filter(t=>t&&t.status!=="done"&&t.node!==r.id).sort((a,b)=>(RK[a.status]??9)-(RK[b.status]??9));
+    h+=`<div class="pick"><div class="pkh">點一下綁到這一步<button data-p="unpick">取消</button></div>`
+      +(O.map(t=>`<div class="tk" data-p="link" data-t="${esc(t.id)}" title="${esc(t.id)}${t.node?"（目前綁在 "+esc(t.node)+"，會改綁到這裡）":""}">${pill(t)}<span class="tt">${esc(t.text)}</span>${t.node?`<span class="k">🌳${esc(t.node)}</span>`:""}</div>`).join("")||'<div class="k">沒有可綁的未完成任務</div>')+`</div>`}
+  h+=linked.map(t=>{const S2=Array.isArray(t.subs)?t.subs:[],dn=S2.filter(x=>x&&x.done).length;
+    return `<div class="tk ${esc(t.status)}" data-p="go" data-t="${esc(t.id)}" title="點一下跳到任務卡（${esc(t.id)}）">${pill(t)}<span class="tt">${esc(t.text)}</span>${S2.length?`<span class="k">${dn}／${S2.length}</span>`:""}<button class="ux" data-p="unlink" data-t="${esc(t.id)}" title="解除綁定">${IC.x}</button></div>`}).join("")
+    ||(PICK?"":'<div class="k">還沒有任務綁在這一步。按「＋ 綁任務」挑一筆。</div>');
+  const E=relatedEvents(S,n,linked),cnt=(E.dec?1:0)+E.rest.length;
+  h+=`<h4>相關事件<span class="n">${cnt}</span></h4>`;
+  if(E.dec)h+=`<div class="ev dec"><span class="k">${esc(E.dec.t||"")}</span> <span class="tag">決策</span>${esc(E.dec.msg||"")}<button class="pgo" data-p="golog" title="在事件紀錄列表看這筆">${IC.go}</button></div>`;
+  h+=E.rest.map(e=>`<div class="ev"><span class="k">${esc(e.t||"")}</span> ${esc(e.msg||"")}</div>`).join("");
+  if(!cnt)h+='<div class="k">沒有。這一步沒有對應的決策紀錄，也還沒有綁任務。</div>';
+  pn.innerHTML=h+"</div>";const pb=pn.querySelector(".pb");if(pb)pb.scrollTop=keep;
+}
+pn.addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;e.stopPropagation();
+  const a=b.dataset.p,tid=b.dataset.t,r=LAST&&LAST.L.byId[PANEL];
+  if(a==="close")return closePanel();
+  if(a==="pick"){PICK=!PICK;return renderPanel()}
+  if(a==="unpick"){PICK=false;return renderPanel()}
+  if(a==="link"&&PANEL!=null){PICK=false;toParent({type:"warroom-tree-link",node:PANEL,task:tid});return renderPanel()}
+  if(a==="unlink")return toParent({type:"warroom-tree-link",node:null,task:tid});
+  if(a==="go")return toParent({type:"warroom-tree-gotask",id:tid});
+  if(a==="golog"&&r)return toParent({type:"warroom-tree-select",id:r.id,src:r.n.src||null,go:true});
+});
+function focusNode(f){
+  if(!LAST){PENDING_FOCUS=f;return}
+  const r=LAST.L.recs.find(r=>(f.id!=null&&r.id===f.id))||LAST.L.recs.find(r=>f.src!=null&&r.n.src===f.src);
+  if(!r)return;
+  if(f.panel)openPanel(r.id);
+  const g=[...plot.querySelectorAll(".nd")].find(el=>el.dataset.id===String(r.id));if(!g)return;
+  plot.querySelectorAll(".nd.hl").forEach(el=>el.classList.remove("hl"));
+  g.classList.add("hl");try{g.scrollIntoView({block:"center",inline:"center",behavior:"smooth"})}catch(e){g.scrollIntoView()}
+  clearTimeout(hlTimer);hlTimer=setTimeout(()=>g.classList.remove("hl"),2000);
+}
+plot.addEventListener("click",e=>{const g=e.target.closest&&e.target.closest(".nd");if(!g||!LAST)return;
+  const r=LAST.L.byId[g.dataset.id];if(!r)return;
+  openPanel(r.id);
+  try{parent.postMessage({type:"warroom-tree-select",id:r.id,src:r.n.src||null},"*")}catch(err){}});
+plot.addEventListener("mousemove",e=>{const g=e.target.closest&&e.target.closest(".nd");
+  if(!g||!LAST){hideTip();return}const r=LAST.L.byId[g.dataset.id];if(r)showTip(tipHtml(r,LAST.D),e.clientX,e.clientY)});
+plot.addEventListener("mouseleave",hideTip);
+addEventListener("message",e=>{
+  if(e.source!==parent||!e.data)return;
+  if(e.data.type==="warroom"){document.documentElement.dataset.theme=e.data.theme==="dark"?"dark":"light";
+    document.documentElement.style.setProperty("--u",Math.max(1,Math.min(2.5,+e.data.scale||1)));   // 跟戰情室的字級一起放大（R 12-19：全螢幕 hover 的字太小）
+    DATA=e.data.state||{};draw()}
+  else if(e.data.type==="warroom-tree-focus")focusNode({id:e.data.id??null,src:e.data.src??null,panel:!!e.data.panel});
+});
+addEventListener("resize",()=>{clearTimeout(window._r);window._r=setTimeout(draw,80)});
+/* ---- 縮放與平移：＋／－／⟲ 按鈕、Ctrl／⌘＋滾輪、在空白處拖曳 ---- */
+function setZoom(z,cx,cy){   // 以 (cx,cy)（#scroll 內座標）為中心縮放
+  z=Math.max(0.3,Math.min(4,z));if(z===ZOOM)return;
+  const r=scroll.getBoundingClientRect();if(cx==null){cx=r.width/2;cy=r.height/2}
+  const fx=(scroll.scrollLeft+cx)/Math.max(1,scroll.scrollWidth),fy=(scroll.scrollTop+cy)/Math.max(1,scroll.scrollHeight);
+  ZOOM=z;try{localStorage.setItem(ZKEY,String(z))}catch(e){}
+  draw();scroll.scrollLeft=fx*scroll.scrollWidth-cx;scroll.scrollTop=fy*scroll.scrollHeight-cy;
+}
+document.getElementById("zc").addEventListener("click",e=>{const b=e.target.closest("[data-z]");if(!b)return;
+  if(b.dataset.z==="new"){jumpEnd(true);return}
+  if(b.dataset.z==="old"){jumpEnd(false);return}
+  if(b.dataset.z==="dir"){DIR_UP=!DIR_UP;try{localStorage.setItem("wr.treeDir",DIR_UP?"up":"down")}catch(e){}plot.innerHTML="";draw();setTimeout(()=>jumpEnd(true,false),0);return}
+  if(b.dataset.z==="in")setZoom(ZOOM*1.25);else if(b.dataset.z==="out")setZoom(ZOOM/1.25);
+  else{ZOOM=1;try{localStorage.removeItem(ZKEY)}catch(e){}draw();scroll.scrollLeft=0;scroll.scrollTop=0}});
+scroll.addEventListener("wheel",e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();
+  const r=scroll.getBoundingClientRect();setZoom(ZOOM*Math.exp(-e.deltaY*0.01),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+scroll.addEventListener("pointerdown",e=>{if(e.button!==0&&e.button!==1)return;if(e.button===0&&e.target.closest(".nd"))return;
+  const x0=e.clientX,y0=e.clientY,l0=scroll.scrollLeft,t0=scroll.scrollTop;scroll.classList.add("pan");e.preventDefault();
+  const mv=ev=>{scroll.scrollLeft=l0-(ev.clientX-x0);scroll.scrollTop=t0-(ev.clientY-y0)};
+  const up=()=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up);scroll.classList.remove("pan")};
+  addEventListener("pointermove",mv);addEventListener("pointerup",up)});
+}
+if(typeof module!=="undefined")module.exports={layoutTree,textW,fit};
+</script>
+</body>
+</html>

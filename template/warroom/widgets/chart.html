@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>戰情室圖表</title>
+<!-- 戰情室內建圖表：?type=pie（任務狀態）｜bar（每日番茄鐘）｜line（累計完成任務）。
+     資料由戰情室頁面用 postMessage 送進來（這頁在沙盒裡，碰不到戰情室本身）。 -->
+<style>
+:root{--bg:#ffffff;--fg:#1f2430;--mut:#6b7280;--grid:#e8eaee;--axis:#c9ced6;
+  --todo:#9aa3af;--doing:#2563eb;--done:#16a34a;--blocked:#dc2626;--series:#2563eb}
+:root[data-theme=dark]{--bg:#181c23;--fg:#e6e8ec;--mut:#9aa3af;--grid:#262b34;--axis:#3a404b;
+  --todo:#6b7280;--doing:#60a5fa;--done:#4ade80;--blocked:#f87171;--series:#60a5fa}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.4 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif}
+#wrap{position:relative;height:100%;display:flex;flex-direction:column;padding:8px 10px;box-sizing:border-box}
+#sub{color:var(--mut);font-size:12px;margin-bottom:4px}
+#plot{flex:1;min-height:0;display:flex;align-items:center;gap:12px}
+svg{display:block;overflow:visible}
+.leg{display:flex;flex-direction:column;gap:5px;font-size:12px;white-space:nowrap}
+.leg span{display:flex;align-items:center;gap:6px}
+.leg i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.leg b{font-variant-numeric:tabular-nums;margin-left:auto;padding-left:8px}
+#tip{position:absolute;pointer-events:none;background:var(--bg);color:var(--fg);border:1px solid var(--axis);border-radius:6px;padding:4px 8px;font-size:12px;box-shadow:0 4px 12px #0002;display:none;white-space:nowrap}
+.empty{color:var(--mut);margin:auto}
+text{fill:var(--mut);font-size:11px}
+.hero{fill:var(--fg);font-size:22px;font-weight:700}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="sub">等待資料…</div><div id="plot"></div><div id="tip"></div></div>
+<script>
+const TYPE=new URLSearchParams(location.search).get("type")||"pie";
+let DATA=null;
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue("--"+v).trim();
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const plot=document.getElementById("plot"),sub=document.getElementById("sub"),tip=document.getElementById("tip");
+function showTip(html,x,y){tip.innerHTML=html;tip.style.display="block";
+  const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.min(innerWidth-w-4,Math.max(4,x+10))+"px";tip.style.top=Math.max(4,y-h-8)+"px"}
+const hideTip=()=>{tip.style.display="none"};
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const days=n=>[...Array(n)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-(n-1)+i);return d});
+const md=d=>(d.getMonth()+1)+"/"+d.getDate();
+
+/* 圓餅（甜甜圈）：任務狀態 */
+function pie(S){
+  const T=S.tasks||[],K=[["doing","進行中"],["blocked","卡住"],["todo","未開始"],["done","完成"]];
+  const n=K.map(([k])=>T.filter(t=>(t.status||"todo")===k).length),tot=n.reduce((a,b)=>a+b,0);
+  sub.textContent="任務狀態・共 "+tot+" 筆";
+  if(!tot){plot.innerHTML='<div class="empty">還沒有任務</div>';return}
+  const H=plot.clientHeight,W=plot.clientWidth,R=Math.max(30,Math.min(H,W*0.55)/2-4),r=R*0.62,cx=R+2,cy=R+2;
+  let a0=-Math.PI/2,seg="";
+  K.forEach(([k,l],i)=>{if(!n[i])return;
+    const a1=a0+n[i]/tot*Math.PI*2,big=a1-a0>Math.PI?1:0,p=(a,rr)=>[cx+rr*Math.cos(a),cy+rr*Math.sin(a)];
+    const [x0,y0]=p(a0,R),[x1,y1]=p(a1,R),[x2,y2]=p(a1,r),[x3,y3]=p(a0,r);
+    const d=n[i]===tot?`M${cx-R},${cy}a${R},${R} 0 1,0 ${2*R},0a${R},${R} 0 1,0 ${-2*R},0M${cx-r},${cy}a${r},${r} 0 1,1 ${2*r},0a${r},${r} 0 1,1 ${-2*r},0`
+      :`M${x0},${y0}A${R},${R} 0 ${big} 1 ${x1},${y1}L${x2},${y2}A${r},${r} 0 ${big} 0 ${x3},${y3}Z`;
+    seg+=`<path d="${d}" fill="${css(k)}" stroke="${css("bg")}" stroke-width="2" fill-rule="evenodd" data-t="${l}：${n[i]} 筆（${Math.round(n[i]/tot*100)}%）"/>`;
+    a0=a1});
+  const pct=Math.round(n[3]/tot*100);
+  plot.innerHTML=`<svg width="${2*R+4}" height="${2*R+4}" role="img" aria-label="任務狀態圓餅圖">${seg}<text class="hero" x="${cx}" y="${cy+4}" text-anchor="middle">${pct}%</text><text x="${cx}" y="${cy+20}" text-anchor="middle">完成</text></svg>`
+    +`<div class="leg">${K.map(([k,l],i)=>`<span><i style="background:${css(k)}"></i>${l}<b>${n[i]}</b></span>`).join("")}</div>`;
+  plot.querySelectorAll("path").forEach(p=>{p.onmousemove=e=>showTip(esc(p.dataset.t),e.clientX,e.clientY);p.onmouseleave=hideTip});
+}
+
+/* 長條：最近 7 天完成的番茄鐘 */
+function bar(S){
+  const L=S.pomoLog||[],D=days(7),v=D.map(d=>L.filter(x=>x.date===ymd(d)).length),m=D.map(d=>L.filter(x=>x.date===ymd(d)).reduce((a,x)=>a+x.mins,0));
+  const tot=v.reduce((a,b)=>a+b,0);
+  sub.textContent="最近 7 天完成的番茄鐘・共 "+tot+" 個";
+  const W=plot.clientWidth,H=plot.clientHeight,pl=26,pb=20,pt=14,mx=Math.max(1,...v),step=Math.max(1,Math.ceil(mx/4));
+  const top=Math.ceil(mx/step)*step,y=val=>pt+(H-pt-pb)*(1-val/top),bw=(W-pl-8)/7;
+  let g="";for(let t=0;t<=top;t+=step)g+=`<line x1="${pl}" x2="${W-4}" y1="${y(t)}" y2="${y(t)}" stroke="${css(t?"grid":"axis")}"/><text x="${pl-6}" y="${y(t)+4}" text-anchor="end">${t}</text>`;
+  let b="";D.forEach((d,i)=>{const x=pl+i*bw+bw*0.22,w=bw*0.56,h=y(0)-y(v[i]);
+    if(v[i])b+=`<path d="M${x},${y(0)}V${y(v[i])+4}q0,-4 4,-4h${w-8}q4,0 4,4V${y(0)}Z" fill="${css("series")}"/>`;
+    b+=`<rect x="${pl+i*bw}" y="${pt}" width="${bw}" height="${H-pt-pb}" fill="transparent" data-t="${md(d)}：${v[i]} 個，專注 ${m[i]} 分"/>`;
+    b+=`<text x="${x+w/2}" y="${H-5}" text-anchor="middle">${i===6?"今天":md(d)}</text>`;
+    if(i===6&&v[i])b+=`<text x="${x+w/2}" y="${y(v[i])-4}" text-anchor="middle" style="fill:var(--fg)">${v[i]}</text>`});
+  plot.innerHTML=`<svg width="${W}" height="${H}" role="img" aria-label="每日番茄鐘長條圖">${g}${b}</svg>`;
+  plot.querySelectorAll("rect").forEach(p=>{p.onmousemove=e=>showTip(esc(p.dataset.t),e.clientX,e.clientY);p.onmouseleave=hideTip});
+}
+
+/* 折線：最近 14 天累計完成的任務 */
+function line(S){
+  const T=(S.tasks||[]).filter(t=>t.status==="done"),yr=new Date().getFullYear();
+  const day=t=>{const s=t.doneAt||t.t||"";const m=s.match(/^(\d{2})-(\d{2})/);return m?`${yr}-${m[1]}-${m[2]}`:""};
+  const D=days(14),keys=D.map(ymd),before=T.filter(t=>day(t)&&day(t)<keys[0]).length;
+  let acc=before;const v=keys.map(k=>acc+=T.filter(t=>day(t)===k).length),per=keys.map(k=>T.filter(t=>day(t)===k).length);
+  sub.textContent="累計完成的任務（最近 14 天）・目前 "+v[13]+" 筆";
+  const W=plot.clientWidth,H=plot.clientHeight,pl=30,pr=14,pb=20,pt=14,mx=Math.max(1,...v),step=Math.max(1,Math.ceil(mx/4));
+  const top=Math.ceil(mx/step)*step,y=val=>pt+(H-pt-pb)*(1-val/top),x=i=>pl+(W-pl-pr)*i/13;
+  let g="";for(let t=0;t<=top;t+=step)g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(t)}" y2="${y(t)}" stroke="${css(t?"grid":"axis")}"/><text x="${pl-6}" y="${y(t)+4}" text-anchor="end">${t}</text>`;
+  [0,7,13].forEach(i=>g+=`<text x="${x(i)}" y="${H-5}" text-anchor="${i?i===13?"end":"middle":"start"}">${i===13?"今天":md(D[i])}</text>`);
+  const pts=v.map((val,i)=>`${x(i)},${y(val)}`).join(" ");
+  plot.innerHTML=`<svg width="${W}" height="${H}" role="img" aria-label="累計完成任務折線圖">${g}<polyline points="${pts}" fill="none" stroke="${css("series")}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${x(13)}" cy="${y(v[13])}" r="4" fill="${css("series")}" stroke="${css("bg")}" stroke-width="2"/>
+    <line id="xh" y1="${pt}" y2="${H-pb}" stroke="${css("axis")}" visibility="hidden"/><circle id="xd" r="4" fill="${css("series")}" stroke="${css("bg")}" stroke-width="2" visibility="hidden"/>
+    <rect x="${pl}" y="${pt}" width="${W-pl-pr}" height="${H-pt-pb}" fill="transparent" id="hit"/></svg>`;
+  const hit=plot.querySelector("#hit"),xh=plot.querySelector("#xh"),xd=plot.querySelector("#xd");
+  hit.onmousemove=e=>{const r=hit.getBoundingClientRect(),i=Math.max(0,Math.min(13,Math.round((e.clientX-r.left)/r.width*13)));
+    xh.setAttribute("x1",x(i));xh.setAttribute("x2",x(i));xh.setAttribute("visibility","visible");
+    xd.setAttribute("cx",x(i));xd.setAttribute("cy",y(v[i]));xd.setAttribute("visibility","visible");
+    showTip(`${md(D[i])}：累計 ${v[i]} 筆（當天完成 ${per[i]} 筆）`,e.clientX,e.clientY)};
+  hit.onmouseleave=()=>{hideTip();xh.setAttribute("visibility","hidden");xd.setAttribute("visibility","hidden")};
+}
+
+function draw(){if(!DATA)return;hideTip();({pie,bar,line}[TYPE]||pie)(DATA)}
+addEventListener("message",e=>{
+  if(e.source!==parent||!e.data||e.data.type!=="warroom")return;
+  document.documentElement.dataset.theme=e.data.theme==="dark"?"dark":"light";
+  DATA=e.data.state;draw();
+});
+addEventListener("resize",()=>{clearTimeout(window._r);window._r=setTimeout(draw,80)});
+</script>
+</body>
+</html>

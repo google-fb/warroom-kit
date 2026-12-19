@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>戰情室</title>
+<link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/notion.css">
+<link rel="stylesheet" href="/css/fx.css">
+</head>
+<body>
+<header>
+  <div class="left">
+    <h1><span id="dot" title="連線狀態"></span><span id="title" class="tt" data-card="__title" title="點一下切換專案，雙擊改名">戰情室</span></h1>
+    <div id="focus"></div>
+  </div>
+  <div class="right">
+    <div id="upd"></div>
+    <button class="hbtn pill" id="pmPill" title="番茄鐘"></button>
+    <button class="hbtn" id="ibxBtn" title="收件匣：貼上想讀的連結（文章、X、FB、Threads…），Claude 讀完寫摘要，你再按 ✓ 歸檔或 ✕ 丟掉。數字＝待你決定＋待讀＋讀不到" aria-label="收件匣"><i data-ic="inbox"></i><span id="ibxN" class="ibx-n" hidden></span></button>
+    <button class="hbtn" id="addBtn" title="新增圖片、HTML 或 Markdown" aria-label="新增"><i data-ic="plus"></i></button>
+    <input type="file" id="imgFile" accept="image/*,.svg" hidden>
+    <div class="gear" id="gear">
+      <button id="gearBtn" title="設定" aria-label="設定"><i data-ic="gear"></i></button>
+      <div class="menu" role="menu">
+        <h3>字級</h3>
+        <div class="row"><span style="font-size:.75rem">A</span><input id="zoom" type="range" min="0.7" max="2.5" step="0.05" aria-label="字級"><span style="font-size:1.1rem">A</span><b id="zv"></b></div>
+        <h3>外觀</h3>
+        <div class="seg" id="theme"><button data-v="auto">跟隨系統</button><button data-v="light">淺色</button><button data-v="dark">深色</button></div>
+        <h3>版面</h3>
+        <button class="btn" id="resetLayout">卡片排列與大小還原預設</button>
+      </div>
+    </div>
+    <button class="hbtn" id="logBtn" title="事件紀錄（全螢幕）" aria-label="事件紀錄"><i data-ic="log"></i></button>
+  </div>
+</header>
+<main id="grid">
+  <section class="w" id="w-tasks"><div class="wh"><span class="grip" title="拖曳換位置"><i data-ic="grip"></i></span><h2 class="wt"><span class="tt" data-card="tasks" data-def="任務進度">任務進度</span><small id="cnt"></small></h2><span class="srch" id="srch"><input id="tq" placeholder="搜尋任務…" aria-label="搜尋任務"><button class="ib" id="tqBtn" title="搜尋"><i data-ic="search"></i></button></span><button class="ib" id="tfBtn" title="篩選與排序"><i data-ic="filter"></i></button><button class="fs" title="全螢幕"><i data-ic="max"></i></button><button class="tg" title="收合／展開"><i data-ic="chevD"></i></button></div>
+    <div class="wb"><div class="bar" id="bar"></div><ul id="tasks"></ul><div id="tasksDone"></div></div><span class="size"></span><span class="rz" title="拖曳改大小"></span></section>
+  <section class="w" id="w-ideas"><div class="wh"><span class="grip" title="拖曳換位置"><i data-ic="grip"></i></span><h2 class="wt"><span class="tt" data-card="ideas" data-def="畫布">畫布</span></h2><button id="boxMode" type="button" title="框選模式：開啟後，在空白處拖曳就能框選多個元素（再點一下關閉）"><i data-ic="boxsel"></i> 框選</button><button id="add"><i data-ic="plus"></i> 便利貼</button><button id="addCImg"><i data-ic="plus"></i> 插入</button><button class="fs" title="全螢幕"><i data-ic="max"></i></button><button class="tg" title="收合／展開"><i data-ic="chevD"></i></button></div>
+    <div class="wb"><div class="vp" id="cvVp"><div class="pzl" id="canvas"></div><button class="vinfo" type="button" aria-label="操作說明" data-tip="拖元素：移動
+拖元素右下角：改大小
+空白處拖曳或中鍵：平移
+Ctrl＋滾輪：縮放
+雙擊空白處：還原
+雙擊標題或便利貼：改文字
+連線：拖元素右側 ⊕ 到另一個元素；點線選取，Delete 或 ✕ 移除，雙擊線加標籤
+框選：點上方「框選」後在空白處拖曳（或 Shift＋拖曳）；選好後一起拖，左上角可移除或取消
+畫布位置會記住，重新整理後回到原處
+便利貼越上面越重要（同一列由左到右），左上角數字是排名"><i data-ic="info"></i></button><div class="vctl"><button data-z="in" title="放大"><i data-ic="plus"></i></button><button data-z="out" title="縮小"><i data-ic="minus"></i></button><button data-z="fit" title="回預設大小"><i data-ic="reset"></i></button></div></div></div><span class="size"></span><span class="rz" title="拖曳改大小"></span></section>
+  <section class="w" id="w-log"><div class="wh"><span class="grip" title="拖曳換位置"><i data-ic="grip"></i></span><h2 class="wt"><span class="tt" data-card="log" data-def="事件紀錄">事件紀錄</span><small id="logCnt"></small></h2><button class="fs" title="全螢幕"><i data-ic="max"></i></button><button class="tg" title="收合／展開"><i data-ic="chevD"></i></button></div>
+    <div class="wb"><div class="lf" id="lf"></div><ul id="log"></ul><div id="logTree" style="display:none"></div></div><span class="size"></span><span class="rz" title="拖曳改大小"></span></section>
+  <section class="w" id="w-pomo"><div class="wh"><span class="grip" title="拖曳換位置"><i data-ic="grip"></i></span><h2 class="wt"><span class="tt" data-card="pomo" data-def="番茄鐘">番茄鐘</span><small id="pmSum"></small></h2><button class="fs" title="全螢幕"><i data-ic="max"></i></button><button class="tg" title="收合／展開"><i data-ic="chevD"></i></button></div>
+    <div class="wb"><div class="pm">
+      <div class="pm-mode" id="pmMode">專注</div>
+      <div class="pm-time" id="pmTime">25:00</div>
+      <div class="pm-bar"><i id="pmBar"></i></div>
+      <div class="pm-btns"><button id="pmGo"><i data-ic="play"></i> 開始</button><button data-pa="reset" title="重來"><i data-ic="reset"></i></button><button data-pa="skip" title="跳到下一段"><i data-ic="skip"></i></button></div>
+      <label class="pm-task">做什麼<select id="pmTask"></select></label>
+      <div class="pm-today" id="pmToday"></div>
+      <div class="pm-week" id="pmWeek" title="最近 7 天完成的番茄鐘"></div>
+    </div></div><span class="size"></span><span class="rz" title="拖曳改大小"></span></section>
+</main>
+<div id="tfMenu" role="menu"></div>
+<div id="tip" role="tooltip"></div>
+<div id="bMenu" class="pop" role="menu"></div>
+<div id="addMenu" class="pop" role="menu"></div>
+<div id="ov" role="dialog" aria-label="全螢幕檢視"></div>
+<div id="dlg"></div>
+<script src="/js/core.js"></script>
+<script src="/js/icons.js"></script>
+<script src="/js/md.js"></script>
+<script src="/js/layout.js"></script>
+<script src="/js/tasks.js"></script>
+<script src="/js/log.js"></script>
+<script src="/js/render.js"></script>
+<script src="/js/canvas.js"></script>
+<script src="/js/boards.js"></script>
+<script src="/js/inbox.js"></script>
+<script src="/js/cards.js"></script>
+<script src="/js/main.js"></script>
+</body>
+</html>
