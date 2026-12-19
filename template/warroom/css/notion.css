@@ -397,3 +397,11 @@ body.brk-hidden .w.brk .wh{visibility:hidden}
 .brk-aim::before{content:"";position:absolute;left:-5px;top:-3px;width:9px;height:9px;box-sizing:border-box;border-radius:50%;border:2px solid var(--accent);background:var(--card)}
 .brk-aim b{position:absolute;left:.6rem;top:-1.6rem;font-size:.74rem;font-weight:500;color:#fff;background:var(--accent);padding:.1rem .45rem;border-radius:4px;white-space:nowrap}
 body.brk-dragging,body.brk-dragging *{cursor:grabbing!important;user-select:none}
+/* 自由擺放（R 12-19）：開關列、拖曳中的卡片、落點虛線框；齒輪最下面的版本號 */
+.swrow{display:flex;align-items:flex-start;gap:.45rem;padding:.35rem .1rem .5rem;cursor:pointer;user-select:none;font-size:.88rem}
+.swrow input{margin:.2rem 0 0;cursor:pointer;accent-color:var(--accent)}
+.swrow small{display:block;color:var(--mut);font-size:.74rem;margin-top:.1rem}
+.w.fdrag{z-index:30;opacity:.94;box-shadow:0 16px 38px #00000033,0 3px 8px #0000001f}
+.fp-slot{border:2px dashed var(--accent-line);background:var(--accent-soft);border-radius:var(--r,8px);pointer-events:none}
+.wrver{margin-top:.7rem;padding-top:.5rem;border-top:1px solid var(--line);font-size:.72rem;color:var(--mut);text-align:right;letter-spacing:.02em}
+.wrver b{font-weight:500}

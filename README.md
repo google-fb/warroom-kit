@@ -25,6 +25,7 @@
 - 事件紀錄與決策編號，可搜尋；決策樹小工具（地層式，新的在上）
 - 畫布：便利貼、圖片、架構圖、嵌入 HTML、元素連線、框選
 - 小地圖：點一下或拖藍框就移動畫布，可拖到任何角落、可收起
+- 自由擺放（齒輪 → 版面）：卡片拖到哪一格就停在哪一格，空白會留著，被蓋到的卡往下讓；關掉回到自動排列
 - 只用滑鼠也能操作：字級 ＋／－ 每次 5%，每個功能都有按鈕，不必記快捷鍵
 - Markdown 卡（勾選框可直接點）、番茄鐘、今天摘要
 - 📥 收件匣：貼一批連結 → agent 讀完寫摘要 → 你按歸檔，存成 Markdown 閱讀 wiki
@@ -68,6 +69,7 @@ In long AI sessions — especially voice calls — it is easy to lose track of w
 - Searchable event log with numbered decisions; decision-tree widget (newest on top)
 - Canvas: sticky notes, images, architecture graph, embedded HTML, links between items, box select
 - Minimap: click it or drag its view box to move around; drag it to any corner or fold it away
+- Free placement (gear → Layout): a card stays in the cell you drop it in, gaps are kept and covered cards move down; turn it off to go back to auto flow
 - Mouse-only friendly: font size ＋/− in 5% steps, every feature has a button — no shortcuts to remember
 - Markdown cards (clickable checkboxes), pomodoro timer, "today" summary
 - 📥 Inbox: paste links → the agent reads and summarizes them → you archive them into a Markdown reading wiki
@@ -91,5 +93,7 @@ Put this folder in `~/.claude/skills/warroom-kit/` (or your agent's skills folde
 Once it runs, add a short project skill so any other session can say "use the war room for X": it reads the board first (`wr brief`) and always writes to a named board (`wr -b <board> …`).
 
 ---
+
+目前版本 v0.1.0（顯示在齒輪選單最下面，改 `js/core.js` 的 `WR_VERSION`）· Current version v0.1.0 (`WR_VERSION` in `js/core.js`)
 
 MIT License · 授權：MIT

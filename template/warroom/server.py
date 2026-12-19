@@ -145,16 +145,19 @@ def api(op, board=None):
         elif kind == "layout":
             ok = {c[0] for c in wr.CARDS} | {"img-" + g["id"] for g in s.get("images", [])}
             s.setdefault("ui", {})["layout"] = [
-                {"id": x["id"], "w": int(x["w"]), "h": int(x["h"]), "c": bool(x.get("c"))}
+                dict({"id": x["id"], "w": int(x["w"]), "h": int(x["h"]), "c": bool(x.get("c"))},
+                     **({"col": int(x["col"]), "row": int(x["row"])} if str(x.get("col", "")).isdigit() and str(x.get("row", "")).isdigit() and int(x["col"]) > 0 and int(x["row"]) > 0 else {}))
                 for x in op["layout"] if x.get("id") in ok or wr.is_brk(x.get("id"))]
         elif kind == "ui":
             ui = s.setdefault("ui", {})
-            if "scale" in op or op.get("theme") in ("auto", "light", "dark"):   # 字級、外觀：所有專案共用
+            if "scale" in op or "free" in op or op.get("theme") in ("auto", "light", "dark"):   # 字級、外觀、自由擺放：所有專案共用
                 R = wr.reg()
                 if "scale" in op:
                     R["ui"]["scale"] = max(0.6, min(3.0, float(op["scale"])))
                 if op.get("theme") in ("auto", "light", "dark"):
                     R["ui"]["theme"] = op["theme"]
+                if "free" in op:
+                    R["ui"]["free"] = bool(op["free"])
                 wr.save_reg(R)
             if isinstance(op.get("taskView"), dict):
                 ui["taskView"] = wr.norm_tv(op["taskView"])

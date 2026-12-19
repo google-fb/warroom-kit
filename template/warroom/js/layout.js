@@ -93,6 +93,33 @@ function dragBrk(e,el,x,edge,unlock){
   addEventListener("pointermove",mv);addEventListener("pointerup",up);addEventListener("keydown",key,true);addEventListener("scroll",draw,{passive:true});
   draw();
 }
+/* 自由擺放的拖曳：卡片浮起來跟著游標，原地出現藍色虛線框＝放開後的位置；被蓋到的卡往下讓，拖走了又回來；Esc 取消 */
+function dragFree(e,el,x,edge,unlock){
+  const S=layout.map(z=>[z,z.col,z.row]),restore=()=>S.forEach(([z,c,r])=>{z.col=c;z.row=r});
+  const r0=el.getBoundingClientRect(),gx=e.clientX-r0.left,gy=e.clientY-r0.top;
+  const slot=document.createElement("div");slot.className="fp-slot";grid.appendChild(slot);
+  el.classList.add("fdrag");document.body.classList.add("brk-dragging");freeFixed=x.id;
+  let ev0=e,cell="";
+  const follow=()=>{const dl=ev0.clientX-gx,dt=ev0.clientY-gy;el.style.transform="";const b=el.getBoundingClientRect();el.style.transform=`translate(${dl-b.left}px,${dt-b.top}px)`};
+  const draw=()=>{
+    const gs=getComputedStyle(grid),n=cols(),gap=parseFloat(gs.columnGap)||12,rg=parseFloat(gs.rowGap)||12,unit=parseFloat(gs.gridAutoRows)||40;
+    const pl=parseFloat(gs.paddingLeft)||0,pt=parseFloat(gs.paddingTop)||0,gr=grid.getBoundingClientRect(),colW=(grid.clientWidth-pl*2-gap*(n-1))/n;
+    const w=isBrk(x.id)?n:Math.min(x.w,n);
+    const col=Math.max(1,Math.min(n-w+1,Math.round((ev0.clientX-gx-gr.left-pl)/(colW+gap))+1));
+    const row=Math.max(1,Math.round((ev0.clientY-gy-gr.top-pt)/(unit+rg))+1);
+    if(col+","+row!==cell){cell=col+","+row;
+      wrFlip(()=>{restore();x.col=col;x.row=row;applyLayout(x.id)},el);
+      slot.style.gridColumn=el.style.gridColumn;slot.style.gridRow=el.style.gridRow}
+    follow()};
+  const mv=ev=>{ev0=ev;edge(ev);draw()};
+  const end=drop=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up);removeEventListener("keydown",key,true);removeEventListener("scroll",draw);
+    slot.remove();el.classList.remove("fdrag");el.style.transform="";document.body.classList.remove("brk-dragging");busy=false;freeFixed=null;
+    if(drop){freeCommit()}else{restore();applyLayout()}
+    unlock();saveLayout()};
+  const up=()=>end(true),key=ev=>{if(ev.key==="Escape"){ev.preventDefault();end(false)}};
+  addEventListener("pointermove",mv);addEventListener("pointerup",up);addEventListener("keydown",key,true);addEventListener("scroll",draw,{passive:true});
+  draw();
+}
 function addBreak(){
   if(document.body.classList.contains("brk-hidden")){setBrkHide(false);toast("已關掉「隱藏」，新的空白排才看得到、拖得動")}
   /* 插在畫面上最上面那張看得到的卡後面，馬上就看得到；之後拖曳換位置 */
@@ -108,30 +135,67 @@ function addBreak(){
 function mergeLayout(L){
   const out=[],seen=new Set();
   const ALL=DEF.concat(imgDefs());
-  (L||[]).forEach(x=>{if(isBrk(x.id)&&!seen.has(x.id)){seen.add(x.id);out.push({id:x.id,w:1,h:1,c:false});return}
-    const d=ALL.find(z=>z.id===x.id);if(d&&!seen.has(x.id)){seen.add(x.id);out.push({id:x.id,w:+x.w||d.w,h:+x.h||d.h,c:!!x.c})}});
+  const pos=x=>+x.row>0&&+x.col>0?{col:+x.col,row:+x.row}:{};   // 自由擺放的格子位置
+  (L||[]).forEach(x=>{if(isBrk(x.id)&&!seen.has(x.id)){seen.add(x.id);out.push({id:x.id,w:1,h:1,c:false,...pos(x)});return}
+    const d=ALL.find(z=>z.id===x.id);if(d&&!seen.has(x.id)){seen.add(x.id);out.push({id:x.id,w:+x.w||d.w,h:+x.h||d.h,c:!!x.c,...pos(x)})}});
   ALL.forEach(d=>{if(!seen.has(d.id))out.push({...d,c:false})});
   return out;
 }
-function applyLayout(){
+/* ---------- 自由擺放（R 12-19）：卡片放在哪一格就停在哪一格，空白會留著；
+   只有被蓋到的卡會被往下推（不會自己往上補空位）。開關在齒輪 → 版面，所有專案共用。 ---------- */
+let freeMode=false,lastP=new Map(),freeFixed=null;   // freeFixed：拖曳／拉大小中的那張卡優先佔位（版面因其他原因重畫時也一樣）
+function freePlace(n,fixedId){
+  const items=layout.filter(z=>{const e=document.getElementById("w-"+z.id);return e&&!e.classList.contains("full")});
+  const box=z=>isBrk(z.id)?{w:n,h:1}:{w:Math.min(z.w,n),h:z.c?1:z.h};
+  const has=items.filter(z=>z.row).sort((a,b)=>(a.id===fixedId?-1:b.id===fixedId?1:0)||a.row-b.row||a.col-b.col);
+  const placed=[],P=new Map();
+  has.concat(items.filter(z=>!z.row)).forEach(z=>{const {w,h}=box(z);
+    let col=z.row?Math.max(1,Math.min(z.col||1,n-w+1)):1,row=z.row||placed.reduce((m,p)=>Math.max(m,p.row+p.h),1),hit;
+    while((hit=placed.filter(p=>p.col<col+w&&col<p.col+p.w&&p.row<row+h&&row<p.row+p.h)).length)row=Math.max(...hit.map(p=>p.row+p.h));
+    const r={col,row,w,h};placed.push(r);P.set(z.id,r)});
+  return P;
+}
+function freeCommit(){layout.forEach(z=>{const p=lastP.get(z.id);if(p){z.col=p.col;z.row=p.row}})}
+/* 從目前畫面上的位置記下每張卡的格子（打開自由擺放、還原預設時用），畫面不會跳 */
+function freeSnapFromDom(){
+  const was=freeMode;freeMode=false;applyLayout();
+  const gs=getComputedStyle(grid),n=cols(),gap=parseFloat(gs.columnGap)||12,rg=parseFloat(gs.rowGap)||12,unit=parseFloat(gs.gridAutoRows)||40;
+  const pl=parseFloat(gs.paddingLeft)||0,pt=parseFloat(gs.paddingTop)||0,colW=(grid.clientWidth-pl*2-gap*(n-1))/n;
+  layout.forEach(z=>{const e=document.getElementById("w-"+z.id);if(!e||!e.offsetWidth)return;
+    z.col=Math.max(1,Math.round((e.offsetLeft-grid.offsetLeft-pl)/(colW+gap))+1);z.row=Math.max(1,Math.round((e.offsetTop-grid.offsetTop-pt)/(unit+rg))+1)});
+  freeMode=was;
+}
+function syncFreeUI(){const c=document.getElementById("freeMode");if(c)c.checked=freeMode;document.body.classList.toggle("free-mode",freeMode)}
+function setFree(on){
+  if(on===freeMode)return;
+  if(on){freeSnapFromDom();freeMode=true;applyLayout();freeCommit()}
+  else{freeMode=false;layout.sort((a,b)=>(a.row||1e9)-(b.row||1e9)||(a.col||0)-(b.col||0));applyLayout()}   // 關掉：照目前上下左右的位置排回自動順序
+  syncFreeUI();saveLayout();post({op:"ui",free:on});
+  toast(on?"自由擺放：卡片放哪格就停哪格，空白會留著":"已回到自動排列：卡片會往上補空位");
+}
+function applyLayout(fixedId){
   const n=cols();
   layout.forEach(x=>{if(isBrk(x.id))brkEl(x.id)});
   [...grid.querySelectorAll(":scope > .brk")].forEach(e=>{if(!layout.some(x=>"w-"+x.id===e.id))e.remove()});
-  const want=layout.map(x=>"w-"+x.id).filter(i=>document.getElementById(i)),have=[...grid.children].map(e=>e.id);
+  const want=layout.map(x=>"w-"+x.id).filter(i=>document.getElementById(i)),have=[...grid.children].filter(e=>e.classList.contains("w")).map(e=>e.id);
+  if(freeMode)lastP=freePlace(n,fixedId||freeFixed);
   const reorder=want.join()!==have.join();
   layout.forEach(x=>{
     const el=document.getElementById("w-"+x.id);
     if(!el)return;
     if(reorder)grid.appendChild(el);
-    if(isBrk(x.id)){el.style.gridColumn="1 / -1";el.style.gridRow="span 1";return}
-    el.style.gridColumn="span "+Math.min(x.w,n);
-    el.style.gridRow="span "+(x.c?1:x.h);
+    const p=freeMode&&lastP.get(x.id);
+    if(isBrk(x.id)){el.style.gridColumn="1 / -1";el.style.gridRow=p?p.row+" / span 1":"span 1";return}
+    el.style.gridColumn=p?p.col+" / span "+p.w:"span "+Math.min(x.w,n);
+    el.style.gridRow=p?p.row+" / span "+p.h:"span "+(x.c?1:x.h);
     el.classList.toggle("col",x.c&&!el.classList.contains("full"));
     el.querySelector(".size").textContent=x.w+" × "+x.h;
   });
 }
 function saveLayout(){layoutKey=JSON.stringify(layout);post({op:"layout",layout})}
-document.getElementById("resetLayout").onclick=()=>{layout=mergeLayout(null);applyLayout();saveLayout();gear.classList.remove("open")};
+document.getElementById("resetLayout").onclick=()=>{layout=mergeLayout(null);if(freeMode){freeSnapFromDom();applyLayout();freeCommit()}else applyLayout();saveLayout();gear.classList.remove("open")};
+document.getElementById("freeMode").addEventListener("change",e=>setFree(e.target.checked));
+document.getElementById("wrVer").textContent="v"+WR_VERSION;
 new ResizeObserver(()=>{fitCols();applyLayout()}).observe(grid);
 
 grid.addEventListener("click",e=>{
@@ -177,6 +241,7 @@ grid.addEventListener("pointerdown",e=>{
   const edge=ev=>{if(ev.clientY>innerHeight-50)scrollBy(0,18);else if(ev.clientY<90)scrollBy(0,-18)};
   /* 放開後：頁面至少保留到目前畫面底部，畫面不會往上縮；重新整理才恢復自然高度 */
   const unlock=()=>{grid.style.minHeight=Math.round(scrollY+innerHeight-grid.offsetTop)+"px"};
+  if(g&&freeMode){dragFree(e,el,x,edge,unlock);return}
   if(g&&el.classList.contains("brk")){dragBrk(e,el,x,edge,unlock);return}
   if(g){
     el.classList.add("moving");
@@ -202,7 +267,7 @@ grid.addEventListener("pointerdown",e=>{
     const gap=parseFloat(gs.columnGap)||12,unit=parseFloat(gs.gridAutoRows)||40,n=cols();
     const colW=(grid.clientWidth-parseFloat(gs.paddingLeft)*2-gap*(n-1))/n;
     /* 依「拖了多遠」算大小（跟卡片目前在哪無關）：卡片縮小後被補進上方空位也不會來回跳動 */
-    const sx=e.clientX,sy=e.clientY+scrollY,w0=x.w,h0=x.h;
+    const sx=e.clientX,sy=e.clientY+scrollY,w0=x.w,h0=x.h,S=layout.map(z=>[z,z.col,z.row]);if(freeMode)freeFixed=x.id;
     /* 同一排已經滿了還要拉寬：先把同一排的其他卡縮窄（右邊的先、近的先，每張至少留 1 欄），
        讓它們維持並排（R 12-19）；縮到底還不夠才照舊被擠到下一排。拉回來時它們也跟著恢復。 */
     const er=el.getBoundingClientRect(),LW=z=>{const q=layout.find(t=>"w-"+t.id===z.id);return q?Math.min(q.w,n):0};
@@ -218,10 +283,10 @@ grid.addEventListener("pointerdown",e=>{
       edge(ev);
       const nw=Math.max(1,Math.min(n,w0+Math.round((ev.clientX-sx)/(colW+gap))));
       const nh=Math.max(2,Math.min(30,h0+Math.round((ev.clientY+scrollY-sy)/(unit+gap))));
-      const ch=squeeze(nw);
-      if(ch||nw!==x.w||nh!==x.h){x.w=nw;x.h=nh;applyLayout()}
+      const ch=freeMode?false:squeeze(nw);   // 自由擺放：不縮旁邊的卡，被蓋到的往下推
+      if(ch||nw!==x.w||nh!==x.h){x.w=nw;x.h=nh;if(freeMode){S.forEach(([z,c,r])=>{z.col=c;z.row=r});applyLayout(x.id)}else applyLayout()}
     };
-    const up=()=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up);el.classList.remove("resizing");busy=false;unlock();saveLayout();if(cur){renderIdeas(cur);drawGraph(cur)}};
+    const up=()=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up);el.classList.remove("resizing");busy=false;freeFixed=null;unlock();if(freeMode)freeCommit();saveLayout();if(cur){renderIdeas(cur);drawGraph(cur)}};
     addEventListener("pointermove",mv);addEventListener("pointerup",up);
   }
 });

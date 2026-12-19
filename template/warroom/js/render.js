@@ -12,6 +12,7 @@ function render(s){
   if((ui.theme||"auto")!==theme)setTheme(ui.theme,false);
   if(ui.scale&&Math.abs(ui.scale-scale)>.001&&document.activeElement!==zoom)setScale(ui.scale,false);
   syncImages(s);renderPomo(s);
+  if(!busy&&!!ui.free!==freeMode){freeMode=!!ui.free;syncFreeUI();applyLayout()}   // 自由擺放：所有專案共用（另一個分頁切換也跟著變）
   const lk=JSON.stringify(ui.layout||null);
   if(!busy&&lk!==layoutKey){layoutKey=lk;layout=mergeLayout(ui.layout);applyLayout()}
   if(!BID&&s.board){BID=s.board;history.replaceState(null,"","?b="+encodeURIComponent(BID))}
