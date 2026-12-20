@@ -12,6 +12,7 @@ body.skopen{overflow:hidden}
 .sktitle{font:inherit;font-weight:600;font-size:1.05rem;min-width:8rem;max-width:16rem;flex:0 1 14rem;border:1px solid var(--line);border-radius:.45rem;padding:.35rem .6rem;background:var(--bg);color:var(--fg)}
 .sktools{display:flex;flex-wrap:wrap;gap:.4rem .9rem;align-items:center;flex:1}
 .skgrp{display:inline-flex;gap:.3rem;align-items:center}
+.skbr{display:none}
 .skpad button{font:inherit;cursor:pointer;color:var(--fg);background:transparent;border:1px solid transparent;border-radius:.45rem;min-height:2.4rem;min-width:2.4rem;padding:.2rem .6rem;display:inline-flex;align-items:center;justify-content:center;gap:.3rem;touch-action:manipulation}
 .skpad button:hover{background:var(--hover)}
 .skpad button:disabled{opacity:.35;cursor:default;background:transparent}
@@ -32,7 +33,8 @@ body.skopen{overflow:hidden}
   .skbar{gap:.35rem;padding:.4rem .5rem}
   .sktitle{order:1;flex:1 1 0;min-width:0;max-width:none;font-size:.95rem;padding:.3rem .5rem}
   .skacts{order:2;margin-left:0;gap:.3rem}
-  .sktools{order:3;flex:0 0 100%;display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:.25rem .3rem}
+  .sktools{order:3;flex:0 0 100%;display:flex;flex-wrap:wrap;justify-content:space-between;gap:.25rem .3rem}
+  .sktools .skbr{display:block;flex-basis:100%;height:0}   /* 兩行：顏色｜粗細，換行後 筆、橡皮擦｜復原、重做、還原大小、清空（兩行各自左右對齊，字放大也不會擠出畫面） */
   .skpad .skl{display:none}
   .skpad button{min-height:2.2rem;min-width:2rem;padding:.1rem .2rem}
   .skgrp{gap:0}
@@ -71,3 +73,7 @@ body.phone .rz{display:none}
   #tfMenu *{max-width:100%;box-sizing:border-box}
   #tfMenu .chips,#tfMenu [class*="row"]{flex-wrap:wrap}
 }
+/* 手繪板：雙指縮放用的外框；確認框（取消時問要不要放棄）要蓋在手繪板上面（R 12-20：按取消沒反應＝確認框被手繪板蓋住） */
+.skstage{overflow:hidden}
+.skview{transform-origin:0 0;flex:none;line-height:0}
+body.skopen #dlg{z-index:9600}

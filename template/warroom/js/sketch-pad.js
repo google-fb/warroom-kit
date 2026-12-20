@@ -21,11 +21,11 @@ function open(o){
   tools.innerHTML=
     `<span class="skgrp">${COLORS.map(([c,n],i)=>`<button class="skc${i?"":" on"}" data-c="${c}" title="${n}" aria-label="${n}" style="--c:${c}"></button>`).join("")}</span>`+
     `<span class="skgrp">${WIDTHS.map(([w,n],i)=>`<button class="skw${i===1?" on":""}" data-w="${w}" title="${n}" aria-label="${n}"><i style="height:${Math.min(w,10)}px"></i></button>`).join("")}</span>`+
-    `<span class="skgrp"><button class="skt on" data-t="pen" title="筆">${ic("pencil")}<span class="skl">筆</span></button><button class="skt" data-t="erase" title="橡皮擦：點或劃過哪一筆，就擦掉那一筆">${ic("x")}<span class="skl">橡皮擦</span></button></span>`+
-    `<span class="skgrp"><button class="ska" data-a="undo" title="復原">${ic("undo")}<span class="skl">復原</span></button><button class="ska" data-a="redo" title="重做"><span class="flip">${ic("undo")}</span><span class="skl">重做</span></button><button class="ska" data-a="clear" title="全部擦掉">${ic("trash")}<span class="skl">清空</span></button></span>`;
+    `<i class="skbr"></i><span class="skgrp"><button class="skt on" data-t="pen" title="筆">${ic("pencil")}<span class="skl">筆</span></button><button class="skt" data-t="erase" title="橡皮擦：點或劃過哪一筆，就擦掉那一筆">${ic("x")}<span class="skl">橡皮擦</span></button></span>`+
+    `<span class="skgrp"><button class="ska" data-a="undo" title="復原">${ic("undo")}<span class="skl">復原</span></button><button class="ska" data-a="redo" title="重做"><span class="flip">${ic("undo")}</span><span class="skl">重做</span></button><button class="ska" data-a="fit" title="還原大小（雙指放大後回到整張紙）" disabled>${ic("refresh")}<span class="skl">還原大小</span></button><button class="ska" data-a="clear" title="全部擦掉">${ic("trash")}<span class="skl">清空</span></button></span>`;
   const acts=el("div","skacts",`<button class="skcancel">取消</button><button class="sksave">${ic("check")} 存檔</button>`);
   bar.append(title,tools,acts);
-  const stage=el("div","skstage");stage.appendChild(svg);
+  const stage=el("div","skstage"),view=el("div","skview");view.appendChild(svg);stage.appendChild(view);   // view：雙指縮放時整張紙一起放大
   ov.append(bar,stage);document.body.appendChild(ov);document.body.classList.add("skopen");
 
   /* 畫紙照 viewBox 的比例放到最大（畫紙外面不能畫，存檔才不會有看不到的線） */
@@ -44,7 +44,8 @@ function open(o){
     else if(b.dataset.t)setTool(b.dataset.t);
     else if(b.dataset.a==="undo")step(undo,redo,true);
     else if(b.dataset.a==="redo")step(redo,undo,false);
-    else if(b.dataset.a==="clear")clearAll()});
+    else if(b.dataset.a==="clear")clearAll();
+    else if(b.dataset.a==="fit"){vk=1;vx=0;vy=0;applyView()}});
   function setTool(t){tool=t;tools.querySelectorAll(".skt").forEach(x=>x.classList.toggle("on",x.dataset.t===t));stage.classList.toggle("erasing",t==="erase")}
 
   /* 復原／重做：add＝加了一筆；del＝擦掉幾筆（記住原本的位置） */
@@ -69,22 +70,44 @@ function open(o){
   function eraseAt(e){   // 移動很快時兩個事件之間會跳很遠：中間每 4px 檢查一次，劃過的線都擦得到
     const x=e.clientX,y=e.clientY,p=lastE||[x,y],n=Math.max(1,Math.ceil(Math.hypot(x-p[0],y-p[1])/4));
     for(let i=1;i<=n;i++)eraseOne(p[0]+(x-p[0])*i/n,p[1]+(y-p[1])*i/n);lastE=[x,y]}
+  /* 雙指（R 12-20：雙指放大會畫出一大片黑、像兩支筆在畫）：第二根手指一放下，剛開始的那一筆取消，改成縮放／平移整張紙；
+     放大後畫的線比較細（線寬照螢幕上的粗細換算）。手指全部離開才會再開始畫。 */
+  const P=new Map();let gest=null,vk=1,vx=0,vy=0;
+  function applyView(){const z=vk===1&&!vx&&!vy;view.style.transform=z?"":`translate(${vx}px,${vy}px) scale(${vk})`;
+    tools.querySelector('[data-a="fit"]').disabled=z}
+  function cancelStroke(){if(cur){cur.p.remove();cur=null}
+    if(erased){erased.slice().reverse().forEach(it=>it.parent.insertBefore(it.el,it.next&&it.next.parentNode===it.parent?it.next:null));erased=null;lastE=null}}
+  function two(){const[a,b]=[...P.values()];return{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)||1}}
+  function startGesture(){const m=two(),r=view.getBoundingClientRect();
+    gest={m0:m,k0:vk,bx:r.left-vx,by:r.top-vy,lx:(m.x-r.left)/vk,ly:(m.y-r.top)/vk}}
+  function moveGesture(){if(P.size<2)return;const m=two();
+    vk=Math.max(1,Math.min(8,gest.k0*m.d/gest.m0.d));
+    if(vk===1){vx=0;vy=0}else{vx=m.x-gest.bx-gest.lx*vk;vy=m.y-gest.by-gest.ly*vk}
+    applyView()}
   stage.addEventListener("pointerdown",e=>{
-    if(e.button!==0&&e.pointerType==="mouse")return;if(!e.isPrimary||busy)return;
-    e.preventDefault();stage.setPointerCapture(e.pointerId);
+    if(e.button!==0&&e.pointerType==="mouse")return;
+    P.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(e.pointerType==="touch"&&P.size>=2){e.preventDefault();try{stage.setPointerCapture(e.pointerId)}catch(_){}cancelStroke();startGesture();return}
+    if(gest||P.size>1)return;
+    if(!e.isPrimary||busy)return;
+    e.preventDefault();try{stage.setPointerCapture(e.pointerId)}catch(_){}
     if(tool==="erase"){erased=[];lastE=null;eraseAt(e);return}
     const p=document.createElementNS(S.NS,"path");
     p.setAttribute("fill","none");p.setAttribute("stroke",color);p.setAttribute("stroke-width",String(Math.round(width*Math.max(1,scaleK())*10)/10));
     p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-linejoin","round");p.setAttribute("data-by","R");
     svg.appendChild(p);cur={p,pts:[toSvg(e)]};p.setAttribute("d",S.smooth(cur.pts))});
   stage.addEventListener("pointermove",e=>{
+    if(P.has(e.pointerId))P.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(gest){moveGesture();return}
     if(erased){eraseAt(e);return}
     if(!cur)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
     (evs.length?evs:[e]).forEach(x=>cur.pts.push(toSvg(x)));cur.p.setAttribute("d",S.smooth(cur.pts))});
   function end(){
     if(erased){if(erased.length)push({type:"del",items:erased});erased=null;lastE=null}
     if(cur){const pts=S.thin(cur.pts);cur.p.setAttribute("d",S.smooth(pts));push({type:"add",el:cur.p,parent:svg,next:null});cur=null}}
-  stage.addEventListener("pointerup",end);stage.addEventListener("pointercancel",end);stage.addEventListener("lostpointercapture",end);
+  const lift=e=>{P.delete(e.pointerId);if(gest){if(!P.size)gest=null;else if(P.size>=2)startGesture();return}end()};
+  stage.addEventListener("pointerup",lift);stage.addEventListener("pointercancel",lift);
+  stage.addEventListener("lostpointercapture",e=>{if(!gest)end()});
 
   async function close(force){
     if(!force&&dirty&&typeof ask==="function"&&!await ask("還沒存檔，要放棄這次畫的內容嗎？",{ok:"放棄"}))return;

@@ -106,6 +106,6 @@ Once it runs, add a short project skill so any other session can say "use the wa
 
 ---
 
-目前版本 v0.3.2（顯示在齒輪選單最下面，改 `js/core.js` 的 `WR_VERSION`）· Current version v0.3.2 (`WR_VERSION` in `js/core.js`)
+目前版本 v0.3.3（顯示在齒輪選單最下面，改 `js/core.js` 的 `WR_VERSION`）· Current version v0.3.3 (`WR_VERSION` in `js/core.js`)
 
 MIT License · 授權：MIT
