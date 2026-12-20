@@ -52,3 +52,10 @@ body.skopen{overflow:hidden}
 .wrlan .wl-code{font-size:.95rem;letter-spacing:.14em;font-weight:600;margin-left:auto}
 .wrlan .wl-cp{margin-left:auto;border:0;background:transparent;color:var(--mut);border-radius:.35rem;width:1.6rem;height:1.6rem;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
 .wrlan .wl-cp:hover{background:var(--hover);color:var(--fg)}
+
+/* 手機（js/touch.js 加 body.phone）：卡片沒全螢幕時，畫布和元素讓手指捲頁面 */
+body.phone .w:not(.full) .vp,body.phone .w:not(.full) .idea{touch-action:pan-y}
+/* 卡片標題列在窄螢幕不要把按鈕字拆成兩行（「便利貼」被拆成「便／利貼」） */
+.wh button{white-space:nowrap;flex-shrink:0}
+.wh .wt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:600px){#boxMode{font-size:0;gap:0}#boxMode .ic{font-size:1rem}}

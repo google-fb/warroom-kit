@@ -63,6 +63,7 @@ cv.addEventListener("pointerdown",e=>{
   if(e.target.classList.contains("up")){post({op:"promote",id});return}
   if(e.target.classList.contains("efs")){const d=(cur.ideas||[]).find(z=>z.id===id);if(d)openOverlay(d);return}
   if(e.target.classList.contains("erl")){reloadFrame(el.querySelector("iframe"));return}
+  if(e.pointerType==="touch"&&typeof phoneLite==="function"&&phoneLite(cvVp))return;   // 手機：不拖元素（全螢幕才拖），手指照常捲頁面
   e.preventDefault();e.stopPropagation();
   toFront(el,id);
   const k=(cvVp._pz&&cvVp._pz.k)||1,sx=e.clientX,sy=e.clientY,rs=e.target.classList.contains("irz"),onShield=!!e.target.closest(".eshield");
@@ -125,13 +126,14 @@ function attachViewer(vp){
   vp.addEventListener("auxclick",e=>e.preventDefault());
   vp.addEventListener("pointerdown",e=>{
     if(e.target.closest(".vctl,.vinfo")||(e.button!==0&&e.button!==1)||(e.button===0&&e.target.closest(".idea,.lk,.lkl,.lkx")))return;
+    if(e.pointerType==="touch"&&typeof phoneLite==="function"&&phoneLite(vp))return;   // 手機：一指留給捲頁面，兩指平移縮放在 touch.js
     e.preventDefault();const sx=e.clientX-x,sy=e.clientY-y;vp.classList.add("panning");
     const mv=ev=>{x=ev.clientX-sx;y=ev.clientY-sy;apply()};
     const up=()=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up);vp.classList.remove("panning")};
     addEventListener("pointermove",mv);addEventListener("pointerup",up);
   });
   vp.addEventListener("dblclick",e=>{if(!e.target.closest(".vctl,.idea,.vinfo,.lk,.lkl,.lkx")){k=1;x=0;y=0;apply()}});
-  vp._pz={get k(){return k},get x(){return x},get y(){return y},go(nx,ny){x=nx;y=ny;apply()}};   // 小地圖（js/minimap.js）用 go 移動畫布
+  vp._pz={get k(){return k},get x(){return x},get y(){return y},go(nx,ny){x=nx;y=ny;apply()},zoomAt};   // 小地圖（js/minimap.js）用 go 移動畫布
   // 檢視窗是 overflow:hidden，但瀏覽器跟著焦點或 scrollIntoView 還是會偷偷捲動它，內容就歪一邊、左上角的操作列也被捲走；平移一律用 transform，所以捲動一律歸零
   vp.addEventListener("scroll",()=>{if(vp.scrollLeft||vp.scrollTop){vp.scrollLeft=0;vp.scrollTop=0}});
   // 記住位置（R 12-19：重新整理後回到上次的位置）：停下來 0.8 秒後存進這台電腦的瀏覽器，每個專案分開
