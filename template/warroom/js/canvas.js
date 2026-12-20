@@ -11,7 +11,7 @@ function renderIdeas(s){
     const EB=`<button class="efs" title="全螢幕">${icon("max")}</button>`,LP=`<span class="lkp" title="拖曳到另一個元素來連線">${icon("plus")}</span>`,XB=`<button class="x" title="從畫布移除">${icon("x")}</button>`;
     if(k==="html")return `<div ${base}><span class="cap">${icon("web")} <span class="tt" data-card="${esc(d.id)}">${esc(d.title)}</span></span><button class="erl" title="重新載入">${icon("refresh")}</button>${EB}${XB}<div class="ehtml" style="height:${(d.h||280)*scale}px">${frameHTML(d.src,d.title)}<div class="eshield" title="按住滑鼠中鍵拖曳＝移動畫布；按住左鍵拖曳＝移動這張卡；點一下＝開始操作這張網頁"><span>點一下操作網頁・中鍵拖曳移動畫布</span></div></div><span class="irz" title="拖曳改大小"></span>${LP}</div>`;
     if(k==="md")return `<div ${base}><span class="cap">${icon("file")} <span class="tt" data-card="${esc(d.id)}">${esc(d.title)}</span></span><button class="mdpen emd" title="編輯（也可以雙擊內容）">${icon("pencil")}</button>${EB}${XB}<div class="ehtml" style="height:${(d.h||320)*scale}px">${mdBoxHTML("canvas:"+d.id)}</div><span class="irz" title="拖曳改大小"></span>${LP}</div>`;
-    if(k==="image")return `<div ${base}><span class="cap">${icon("image")} <span class="tt" data-card="${esc(d.id)}">${esc(d.title)}</span></span>${EB}${XB}<img src="${esc(d.src)}" alt="${esc(d.title)}"><span class="irz" title="拖曳改大小"></span>${LP}</div>`;
+    if(k==="image")return `<div ${base}><span class="cap">${icon(d.sketch?"pencil":"image")} <span class="tt" data-card="${esc(d.id)}">${esc(d.title)}</span></span>${d.sketch?sketchPenHTML("canvas",d.id):""}${EB}${XB}<img src="${esc(sketchSrc(d))}" alt="${esc(d.title)}"><span class="irz" title="拖曳改大小"></span>${LP}</div>`;
     if(k==="graph")return `<div ${base}><span class="cap">架構／流程圖</span>${EB}${XB}<div id="graph"></div><span class="irz" title="拖曳改大小"></span>${LP}</div>`;
     return `<div ${base}><span class="rk">#${rk[d.id]}</span><button class="up" title="升級成任務">${icon("upright")}</button>${XB}<span class="tt" data-card="${esc(d.id)}">${esc(d.text)}</span><span class="irz" title="拖曳改大小"></span>${LP}</div>`;
   });
@@ -56,7 +56,7 @@ function toFront(el,id){
   it.z=top+1;el.style.zIndex=it.z;post({op:"front",id,z:it.z});
 }
 cv.addEventListener("pointerdown",e=>{
-  const el=e.target.closest(".idea");if(!el||e.button!==0||e.target.closest("input,textarea,.mded,.mdb a"))return;
+  const el=e.target.closest(".idea");if(!el||e.button!==0||e.target.closest("input,textarea,.mded,.mdb a,.skpen"))return;
   const mb=e.target.closest(".mdb");if(mb&&e.target===mb&&(e.offsetX>mb.clientWidth||e.offsetY>mb.clientHeight))return;   // Markdown 內容的捲軸：照常捲動，不拖元素
   const id=el.dataset.id;
   if(e.target.classList.contains("x")){ask("從畫布移除這個元素？",{ok:"移除"}).then(y=>y&&post({op:"del",id}));return}

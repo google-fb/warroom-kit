@@ -31,7 +31,7 @@ function syncImages(s){
     }
     if(!el){
       el=document.createElement("section");el.className="w";el.id="w-img-"+g.id;el.dataset.type="img";
-      el.innerHTML=`<div class="wh"><span class="grip" title="拖曳換位置">${icon("grip")}</span><h2 class="wt">${icon("image")} <span class="tt"></span></h2><button class="ib imgdel" title="從頁面移除這張卡">${icon("x")}</button><button class="fs" title="全螢幕">${icon("max")}</button><button class="tg" title="收合／展開">${icon("chevD")}</button></div>
+      el.innerHTML=`<div class="wh"><span class="grip" title="拖曳換位置">${icon("grip")}</span><h2 class="wt">${icon(g.sketch?"pencil":"image")} <span class="tt"></span></h2>${g.sketch?sketchPenHTML("page",g.id):""}<button class="ib imgdel" title="從頁面移除這張卡">${icon("x")}</button><button class="fs" title="全螢幕">${icon("max")}</button><button class="tg" title="收合／展開">${icon("chevD")}</button></div>
         <div class="wb vpwrap"><div class="vp"><div class="pzl"><img alt=""></div><button class="vinfo" type="button" aria-label="操作說明" data-tip="左鍵或中鍵拖曳：移動圖片
 Ctrl＋滾輪：縮放
 右下角 ＋／－／⟲：放大、縮小、回預設大小
@@ -42,7 +42,7 @@ Ctrl＋滾輪：縮放
     const tt=el.querySelector(".tt");tt.dataset.card="img-"+g.id;if(!tt.querySelector("input"))tt.textContent=g.title;
     if(isM){mdPaintBox(el.querySelector(".mdbox"),g.md);return}
     if(isH){const fr=el.querySelector("iframe");if(fr.dataset.src!==g.src){fr.dataset.src=g.src;fr.setAttribute("src",embSrc(g.src))}return}
-    const im=el.querySelector("img");if(im.getAttribute("src")!==g.src){im.src=g.src;im.alt=g.title}
+    const im=el.querySelector("img"),want=sketchSrc(g);if(im.getAttribute("src")!==want){im.src=want;im.alt=g.title}   // 手繪圖檔改了，網址跟著變
   });
 }
 

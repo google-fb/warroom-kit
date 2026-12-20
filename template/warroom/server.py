@@ -21,6 +21,8 @@ INDEX = os.path.join(HERE, "index.html")
 LOCK = threading.Lock()
 import wr  # noqa: E402  same folder; shares load/save/apply
 import inbox  # noqa: E402  全站收件匣（boards/_inbox.json）；CLI 也用同一份邏輯
+import sketch  # noqa: E402  手繪（SVG 存檔、清理、AI 改檔後自動更新）
+import lan  # noqa: E402  內網模式（--lan）：其他裝置要存取碼
 
 
 def api(op, board=None):
@@ -223,6 +225,7 @@ def read_state(board=None):
     d["ui"] = dict(d.get("ui", {}), **R.get("ui", {}))
     d["pomo"] = wr.pomo(R=R)
     d["board"], d["boards"], d["current"] = bid, wr.boards(), R["current"]
+    sketch.stamp(d)
     return json.dumps(d, ensure_ascii=False)
 
 
@@ -239,12 +242,13 @@ def read_inbox():
 
 def mtime(board=None):
     m = 0
-    for fp in (os.path.join(wr.BOARDS, pick_board(board) + ".json"), wr.REG):
+    bf = os.path.join(wr.BOARDS, pick_board(board) + ".json")
+    for fp in (bf, wr.REG):
         try:
             m += os.stat(fp).st_mtime_ns
         except FileNotFoundError:
             pass
-    return m
+    return m + sketch.watch_mtime(bf)   # AI 直接改手繪 SVG 檔，畫面也會更新
 
 
 class H(BaseHTTPRequestHandler):
@@ -252,8 +256,12 @@ class H(BaseHTTPRequestHandler):
         pass
 
     def do_POST(self):
+        if not lan.gate(self):
+            return
         q = parse_qs(urlparse(self.path).query)
         board = q.get("b", [None])[0]
+        if self.path.split("?")[0] == "/api/sketch":
+            return self._sketch(board)
         if self.path.startswith("/api/upload"):
             try:
                 n = int(self.headers.get("Content-Length", "0"))
@@ -279,10 +287,33 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, json.dumps(ok), "application/json")
         self._send(200 if ok else 400, "ok" if ok else "bad op", "text/plain")
 
+    def _sketch(self, board):
+        """手繪存檔：{act:"new", to, title, svg} 新增；{act:"save", where, id, svg, title?} 改同一個檔案。"""
+        try:
+            n = int(self.headers.get("Content-Length", "0"))
+            if n > sketch.MAX_BYTES + 65536:
+                raise ValueError("手繪檔太大")
+            o = json.loads(self.rfile.read(n).decode("utf-8"))
+            with LOCK:
+                wr.use(board)
+                s = wr.load()
+                if o.get("act") == "new":
+                    w, iid = sketch.create(s, o.get("title", ""), o.get("svg", ""), o.get("to", "page"))
+                elif o.get("act") == "save":
+                    w, iid = sketch.save(s, o.get("where"), str(o.get("id", "")), o.get("svg", ""), o.get("title"))
+                else:
+                    raise ValueError("act 只能是 new 或 save")
+                wr.save(s)
+        except (Exception, SystemExit) as e:
+            return self._send(400, str(e), "text/plain; charset=utf-8")
+        return self._send(200, json.dumps({"ok": True, "where": w, "id": iid}), "application/json")
+
     def _open_url(self):
         """用這台電腦的預設瀏覽器開新分頁（R 12-19：Claude 桌面版的瀏覽器窗格不讓網頁自己開新分頁，
         點 Markdown 連結會把戰情室整頁導走）。只收戰情室自己頁面送來的 http(s) 網址。"""
         port = self.server.server_address[1]
+        if not lan.is_loopback(self.client_address[0]):   # 平板等其他裝置不能叫這台電腦開網址
+            return self._send(403, "只有這台電腦上的戰情室可以用", "text/plain; charset=utf-8")
         same = self.headers.get("Sec-Fetch-Site", "") == "same-origin" or \
             self.headers.get("Origin", "") in ("http://127.0.0.1:%d" % port, "http://localhost:%d" % port)
         if not same or "application/json" not in self.headers.get("Content-Type", ""):
@@ -323,8 +354,14 @@ class H(BaseHTTPRequestHandler):
         self.wfile.write(b)
 
     def do_GET(self):
+        if not lan.gate(self):
+            return
         path = self.path.split("?")[0]
         board = parse_qs(urlparse(self.path).query).get("b", [None])[0]
+        if path == "/api/lan":   # 齒輪選單：平板要用的網址與存取碼（只給這台電腦看）
+            if not lan.is_loopback(self.client_address[0]):
+                return self._send(200, json.dumps({"on": lan.ON, "remote": True}), "application/json")
+            return self._send(200, json.dumps(lan.info(self.server.server_address[1])), "application/json")
         if path.startswith(("/css/", "/js/")):   # 網頁拆出來的樣式與程式
             folder, name = path.split("/")[1], os.path.basename(path)
             fp = os.path.join(HERE, folder, name)
@@ -410,6 +447,8 @@ class EmbedH(H):
         self._send(404, "not found", "text/plain")
 
     def do_GET(self):
+        if not lan.gate(self):
+            return
         path = self.path.split("?")[0]
         if path.startswith(("/widgets/", "/media/")):
             return H.do_GET(self)
@@ -419,9 +458,12 @@ class EmbedH(H):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8490)
+    ap.add_argument("--lan", action="store_true", help="同一個 Wi-Fi 的平板、手機也能連（要存取碼，齒輪選單看得到）")
     a = ap.parse_args()
-    print("warroom on http://127.0.0.1:%d  boards=%s" % (a.port, wr.BOARDS), flush=True)
+    lan.ON = a.lan
+    host = "0.0.0.0" if a.lan else "127.0.0.1"
+    print("warroom on http://127.0.0.1:%d  boards=%s%s" % (a.port, wr.BOARDS, "  （內網模式）" if a.lan else ""), flush=True)
     threading.Thread(target=ticker, daemon=True).start()
-    emb = ThreadingHTTPServer(("127.0.0.1", a.port + 1), EmbedH)
+    emb = ThreadingHTTPServer((host, a.port + 1), EmbedH)
     threading.Thread(target=emb.serve_forever, daemon=True).start()
-    ThreadingHTTPServer(("127.0.0.1", a.port), H).serve_forever()
+    ThreadingHTTPServer((host, a.port), H).serve_forever()

@@ -1,0 +1,39 @@
+/* 手繪（js/sketch-pad.js 畫板、js/sketch.js 鉛筆按鈕） */
+
+/* 畫布上的手繪圖：鉛筆一直顯示（平板沒有滑鼠移過去的狀態） */
+.idea .skpen{position:absolute;top:.05rem;right:2.5rem;border:0;background:none;color:var(--mut);cursor:pointer;font-size:.85rem;border-radius:.35rem;padding:0 .2rem}
+.idea .skpen:hover,.wh .skpen:hover{color:var(--fg);background:var(--hover)}
+.kimage img{background:#fff}
+
+/* 畫板：蓋住整個畫面 */
+body.skopen{overflow:hidden}
+.skpad{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;background:var(--bg,#f7f6f3);color:var(--fg)}
+.skbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .9rem;padding:.55rem .9rem;border-bottom:1px solid var(--line);background:var(--card,#fff)}
+.sktitle{font:inherit;font-weight:600;font-size:1.05rem;min-width:8rem;max-width:16rem;flex:0 1 14rem;border:1px solid var(--line);border-radius:.45rem;padding:.35rem .6rem;background:var(--bg);color:var(--fg)}
+.sktools{display:flex;flex-wrap:wrap;gap:.4rem .9rem;align-items:center;flex:1}
+.skgrp{display:inline-flex;gap:.3rem;align-items:center}
+.skpad button{font:inherit;cursor:pointer;color:var(--fg);background:transparent;border:1px solid transparent;border-radius:.45rem;min-height:2.4rem;min-width:2.4rem;padding:.2rem .6rem;display:inline-flex;align-items:center;justify-content:center;gap:.3rem;touch-action:manipulation}
+.skpad button:hover{background:var(--hover)}
+.skpad button:disabled{opacity:.35;cursor:default;background:transparent}
+.skpad button.on{border-color:var(--accent,#2383e2);background:var(--accent-soft,#e7f0fb)}
+.skc{padding:0!important}
+.skc::before{content:"";width:1.35rem;height:1.35rem;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px #0002}
+.skw i{display:block;width:1.5rem;border-radius:9px;background:currentColor}
+.skpad .flip{display:inline-flex;transform:scaleX(-1)}
+.skacts{display:flex;gap:.5rem;margin-left:auto}
+.skpad .sksave{background:var(--accent,#2383e2);color:#fff;border-color:transparent;padding:.2rem 1.1rem;font-weight:600}
+.skpad .sksave:hover{background:var(--accent,#2383e2);filter:brightness(1.08)}
+.skstage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:.8rem;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.skstage.erasing{cursor:cell}
+.skstage svg{flex:none;background:#fff;box-shadow:0 1px 6px #0002;border-radius:.4rem}
+@media (max-width:820px){.skbar{gap:.4rem .5rem;padding:.45rem .5rem}.skpad .skt,.skpad .ska{padding:.2rem .45rem}.sktitle{flex-basis:100%;max-width:none}}
+
+/* 齒輪選單：平板／手機連線（js/lanpanel.js） */
+.wrlan{margin-top:.7rem;padding:.55rem .6rem;border:1px solid var(--line);border-radius:.5rem;font-size:.8rem}
+.wrlan .wl-h{font-weight:600;margin-bottom:.35rem;display:flex;align-items:center;gap:.3rem}
+.wrlan .wl-row{display:flex;align-items:center;gap:.45rem;margin:.2rem 0}
+.wrlan .wl-row span{color:var(--mut);min-width:3em}
+.wrlan code{font-size:.85rem;user-select:all}
+.wrlan .wl-code{font-size:1.05rem;letter-spacing:.12em;font-weight:600}
+.wrlan .wl-cp{font:inherit;font-size:.75rem;border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:.35rem;padding:.05rem .45rem;cursor:pointer;margin-left:auto}
+.wrlan .wl-tip{color:var(--mut);font-size:.72rem;margin-top:.3rem}

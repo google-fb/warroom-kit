@@ -43,7 +43,7 @@ document.addEventListener("click",()=>{bMenu.classList.remove("open");addMenu.cl
 const addMenu=document.getElementById("addMenu");
 let addKind="img",addTo="canvas";
 function openAdd(btn,onlyCanvas){
-  const rows=[["img",icon("image")+" 圖片","PNG、JPG、GIF、SVG"],["html",icon("web")+" HTML 檔案","報告、圖表頁"],["url",icon("link")+" HTML 網址","有些網站不允許被內嵌，會顯示空白"],["md",icon("file")+" Markdown 卡","筆記、清單、表格；待辦可直接勾"]];
+  const rows=[["img",icon("image")+" 圖片","PNG、JPG、GIF、SVG"],["html",icon("web")+" HTML 檔案","報告、圖表頁"],["url",icon("link")+" HTML 網址","有些網站不允許被內嵌，會顯示空白"],["md",icon("file")+" Markdown 卡","筆記、清單、表格；待辦可直接勾"],["sketch",icon("pencil")+" 手繪","像簽名板，存成 SVG；人和 AI 都能接著改"]];
   const brk=onlyCanvas?"":`<div class="arow"><span title="插在卡片底下，後面的卡從新的一排開始；拖左邊把手可移到別張卡底下">${icon("down")} 空白排</span><label class="brk-hide" title="隱藏空白排的把手和 ×，畫面比較乾淨（空白排還在）"><input type="checkbox"${document.body.classList.contains("brk-hidden")?" checked":""}> 隱藏</label><button data-k="brk" data-to="page">放到頁面</button></div>`;
   addMenu.innerHTML=`<h3>新增</h3>`+rows.map(([k,l,h])=>`<div class="arow"><span title="${h}">${l}</span>${onlyCanvas?"":`<button data-k="${k}" data-to="page">放到頁面</button>`}<button data-k="${k}" data-to="canvas">放到畫布</button></div>`).join("")+brk;
   const r=btn.getBoundingClientRect();addMenu.classList.add("open");
@@ -53,6 +53,7 @@ addMenu.addEventListener("change",e=>{if(e.target.closest(".brk-hide"))setBrkHid
 addMenu.addEventListener("click",async e=>{e.stopPropagation();const b=e.target.closest("button");if(!b)return;
   addMenu.classList.remove("open");addKind=b.dataset.k;addTo=b.dataset.to;
   if(addKind==="brk"){addBreak();return}
+  if(addKind==="sketch"){sketchNew(addTo);return}   // 手繪（js/sketch.js）
   if(addKind==="md"){   // 先建一張空白卡，再打開編輯區（內容存在專案資料）
     const t=await ask("Markdown 卡標題：",{input:"筆記"});if(t===null)return;
     const r=await post({op:"md",act:"add",title:t.trim()||"筆記",md:"",to:addTo});if(!r.ok)return toast("加入失敗："+await r.text());

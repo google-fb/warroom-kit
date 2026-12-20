@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="/css/app.css">
 <link rel="stylesheet" href="/css/notion.css">
 <link rel="stylesheet" href="/css/fx.css">
+<link rel="stylesheet" href="/css/sketch.css">
 </head>
 <body>
 <header>
@@ -30,6 +31,7 @@
         <h3>版面</h3>
         <label class="swrow" title="打開後：卡片拖到哪一格就停在哪一格，空白會留著，其他卡不會自己往上補；關掉回到自動排列"><input type="checkbox" id="freeMode"><span>自由擺放<small>卡片放哪格就停哪格，空白會留著</small></span></label>
         <button class="btn" id="resetLayout">卡片排列與大小還原預設</button>
+        <div class="wrlan" id="wrLan" hidden></div>
         <div class="wrver">戰情室 <b id="wrVer"></b></div>
       </div>
     </div>
@@ -72,6 +74,9 @@ Ctrl＋滾輪：縮放
 <script src="/js/core.js"></script>
 <script src="/js/icons.js"></script>
 <script src="/js/md.js"></script>
+<script src="/js/sketch-svg.js"></script>
+<script src="/js/sketch-pad.js"></script>
+<script src="/js/sketch.js"></script>
 <script src="/js/layout.js"></script>
 <script src="/js/tasks.js"></script>
 <script src="/js/log.js"></script>
@@ -82,6 +87,7 @@ Ctrl＋滾輪：縮放
 <script src="/js/inbox.js"></script>
 <script src="/js/cards.js"></script>
 <script src="/js/links.js"></script>
+<script src="/js/lanpanel.js"></script>
 <script src="/js/main.js"></script>
 </body>
 </html>

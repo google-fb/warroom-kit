@@ -25,6 +25,8 @@
 - 事件紀錄與決策編號，可搜尋；決策樹小工具（地層式，新的在上；同一層太多會自動換列，字不會縮到看不清）
 - 畫布：便利貼、圖片、架構圖、嵌入 HTML、元素連線、框選
 - 畫布上的 HTML 卡：按住滑鼠中鍵拖曳可移動畫布（滑鼠在網頁上也行），點一下才開始操作網頁，點卡片外面就恢復
+- 手繪（新增選單 → 手繪，頁面或畫布都可以）：像簽名板，有顏色、粗細、橡皮擦、復原；存成 SVG。卡片上的鉛筆可以接著畫；AI 直接改 SVG 檔（`python3 -B sketch.py path ID` 查路徑），畫面會自動更新
+- 平板／手機：用 `--lan` 啟動後，同一個 Wi-Fi 的裝置輸入存取碼就能用，觸控筆、手指都能畫
 - 點 Markdown 或收件匣裡的連結不會離開戰情室：本機網頁開在戰情室裡的視窗，外部網站用電腦的預設瀏覽器開新分頁（內建瀏覽器窗格不讓網頁自己開新分頁）
 - 小地圖：點一下或拖藍框就移動畫布，可拖到任何角落、可收起
 - 自由擺放（齒輪 → 版面）：卡片拖到哪一格就停在哪一格，空白會留著，被蓋到的卡往下讓；關掉回到自動排列
@@ -38,6 +40,7 @@
 cp -R template/warroom ~/my-project/tools/warroom
 cd ~/my-project/tools/warroom
 python3 -B server.py --port 8490      # 打開 http://127.0.0.1:8490/
+python3 -B server.py --port 8490 --lan   # 同一個 Wi-Fi 的平板也能連（要存取碼，齒輪選單最下面看得到）
 python3 -B wr.py add "第一個任務" doing
 python3 -B wr.py brief
 ```
@@ -71,6 +74,8 @@ In long AI sessions — especially voice calls — it is easy to lose track of w
 - Searchable event log with numbered decisions; decision-tree widget (newest on top; wide levels wrap into rows so text stays readable)
 - Canvas: sticky notes, images, architecture graph, embedded HTML, links between items, box select
 - HTML cards on the canvas: hold the middle button and drag to pan even over a web page; click once to interact with the page, click outside to stop
+- Sketch (add menu → Sketch, on the page or the canvas): a signature-pad style drawing board with colors, widths, eraser and undo, saved as SVG. The pencil on the card reopens it; an AI can edit the SVG file directly (`python3 -B sketch.py path ID`) and the board refreshes by itself
+- Tablets and phones: start with `--lan` and devices on the same Wi-Fi can join with an access code; draw with a finger or stylus
 - Links in Markdown and the inbox never navigate the board away: local pages open in an in-board viewer, external sites open in a new tab of the computer's default browser (embedded browser panes may refuse new tabs)
 - Minimap: click it or drag its view box to move around; drag it to any corner or fold it away
 - Free placement (gear → Layout): a card stays in the cell you drop it in, gaps are kept and covered cards move down; turn it off to go back to auto flow
@@ -84,6 +89,7 @@ In long AI sessions — especially voice calls — it is easy to lose track of w
 cp -R template/warroom ~/my-project/tools/warroom
 cd ~/my-project/tools/warroom
 python3 -B server.py --port 8490      # open http://127.0.0.1:8490/
+python3 -B server.py --port 8490 --lan   # tablets on the same Wi-Fi can join (6-digit access code, shown at the bottom of the gear menu)
 python3 -B wr.py add "First task" doing
 python3 -B wr.py brief
 ```
@@ -98,6 +104,6 @@ Once it runs, add a short project skill so any other session can say "use the wa
 
 ---
 
-目前版本 v0.1.2（顯示在齒輪選單最下面，改 `js/core.js` 的 `WR_VERSION`）· Current version v0.1.2 (`WR_VERSION` in `js/core.js`)
+目前版本 v0.2.0（顯示在齒輪選單最下面，改 `js/core.js` 的 `WR_VERSION`）· Current version v0.2.0 (`WR_VERSION` in `js/core.js`)
 
 MIT License · 授權：MIT
