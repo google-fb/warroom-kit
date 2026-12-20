@@ -64,3 +64,10 @@ body.phone .grip,body.phone .rz{touch-action:auto}
 body.phone .rz{display:none}
 /* 手機的齒輪選單（js/touch.js 設 top） */
 .menu.menu-phone{position:fixed;left:.5rem;right:.5rem;min-width:0;max-height:calc(100vh - 6rem);overflow:auto}
+/* 手機上的各種彈出選單（任務篩選、截止日、今天…）：不超出畫面寬度，內容換行，太高就捲（R 12-20 截圖：篩選被切掉） */
+@media (max-width:600px){
+  #tfMenu,#duePop,#todayPop,.pop{max-width:calc(100vw - 1rem);box-sizing:border-box;max-height:calc(100vh - 7rem);overflow:auto}
+  #tfMenu{width:calc(100vw - 1rem)}
+  #tfMenu *{max-width:100%;box-sizing:border-box}
+  #tfMenu .chips,#tfMenu [class*="row"]{flex-wrap:wrap}
+}
