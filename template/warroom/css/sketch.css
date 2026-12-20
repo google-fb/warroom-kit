@@ -59,3 +59,8 @@ body.phone .w:not(.full) .vp,body.phone .w:not(.full) .idea{touch-action:pan-y}
 .wh button{white-space:nowrap;flex-shrink:0}
 .wh .wt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:600px){#boxMode{font-size:0;gap:0}#boxMode .ic{font-size:1rem}}
+/* 手機：卡片的拖曳把手和右下角拉大小不攔手指（只有一欄，排版不在手機改） */
+body.phone .grip,body.phone .rz{touch-action:auto}
+body.phone .rz{display:none}
+/* 手機的齒輪選單（js/touch.js 設 top） */
+.menu.menu-phone{position:fixed;left:.5rem;right:.5rem;min-width:0;max-height:calc(100vh - 6rem);overflow:auto}

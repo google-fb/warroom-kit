@@ -192,7 +192,8 @@ function applyLayout(fixedId){
     el.querySelector(".size").textContent=x.w+" × "+x.h;
   });
 }
-function saveLayout(){layoutKey=JSON.stringify(layout);post({op:"layout",layout})}
+function saveLayout(){if(cols()<2){narrowTip();return}layoutKey=JSON.stringify(layout);post({op:"layout",layout,cols:cols()})}   // 一欄的窄畫面不存排版，免得蓋掉電腦的
+let narrowTold=false;function narrowTip(){if(!narrowTold){narrowTold=true;toast("畫面太窄（只有一欄）：卡片排版請在電腦上調整")}}
 document.getElementById("resetLayout").onclick=()=>{layout=mergeLayout(null);if(freeMode){freeSnapFromDom();applyLayout();freeCommit()}else applyLayout();saveLayout();gear.classList.remove("open")};
 document.getElementById("freeMode").addEventListener("change",e=>setFree(e.target.checked));
 document.getElementById("wrVer").textContent="v"+WR_VERSION;
@@ -234,6 +235,7 @@ document.addEventListener("dblclick",e=>{
 grid.addEventListener("pointerdown",e=>{
   const g=e.target.closest(".grip"),r=e.target.closest(".rz");
   if(!g&&!r)return;
+  if(cols()<2){narrowTip();return}   // 手機只有一欄：不拖、不拉大小（R 12-20：手機滑一下，電腦的排版全變成一欄）
   e.preventDefault();busy=true;
   const el=e.target.closest(".w"),x=layout.find(z=>"w-"+z.id===el.id);
   /* 拖曳中鎖住頁面高度，卡片變矮時捲軸不會跳；靠近視窗底邊自動往下捲 */

@@ -6,7 +6,9 @@
 .ibx-tabs button.on{color:var(--fg);border-bottom-color:var(--accent,#2383e2);font-weight:600}
 .ibx-tabs .ml-n{font-size:.7rem;color:var(--mut);font-weight:400}
 #ibx.ml-on{width:min(44rem,96vw)}
-#ibx.ml-on .ibx-hint{visibility:hidden}
+#ibx.ml-on .ibx-hint{display:none}
+.ibx-h .ibx-x{margin-left:auto}
+@media (max-width:600px){.ibx-hint{display:none}.ml-bar{flex-wrap:wrap}.ml-bar .ml-q{flex:1 0 100%}.ml-bar .ml-upb{margin-right:auto}}
 
 /* 工具列 */
 .ml-bar{display:flex;align-items:center;gap:.35rem;margin-bottom:.45rem}

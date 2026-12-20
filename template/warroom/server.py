@@ -149,6 +149,9 @@ def api(op, board=None):
                 if g["id"] == op["id"]:
                     g["title"] = str(op["title"])[:80]
         elif kind == "layout":
+            # 只收兩欄以上的畫面送來的排版（R 12-20：手機一欄的排版蓋掉電腦的）；舊版網頁沒送 cols，一樣不收
+            if not str(op.get("cols", "")).isdigit() or int(op["cols"]) < 2:
+                raise ValueError("窄畫面（一欄）或舊版網頁的排版不存，請重新整理網頁")
             ok = {c[0] for c in wr.CARDS} | {"img-" + g["id"] for g in s.get("images", [])}
             s.setdefault("ui", {})["layout"] = [
                 dict({"id": x["id"], "w": int(x["w"]), "h": int(x["h"]), "c": bool(x.get("c"))},

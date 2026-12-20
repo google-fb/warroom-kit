@@ -26,6 +26,11 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.
 #plot svg{display:block;margin:0 auto}
 #legend{zoom:var(--u,1);display:flex;flex-wrap:wrap;gap:4px 14px;padding-top:6px;border-top:1px solid var(--line);margin-top:4px;font-size:11px;color:var(--mut)}
 #legend span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+#legend.mini{position:relative;border-top:0;padding-top:2px;margin-top:2px}
+#legend.mini>.lgb{display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:11px;color:var(--mut);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:2px 9px;cursor:pointer}
+#legend.mini>.lgb:hover,#legend.mini.open>.lgb{color:var(--fg)}
+#legend.mini>.lgc{display:none;position:absolute;left:0;bottom:calc(100% + 4px);z-index:5;flex-wrap:wrap;gap:4px 14px;max-width:min(560px,94vw);padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 14px #0002}
+#legend.mini.open>.lgc{display:flex}
 #tip{position:absolute;pointer-events:none;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:calc(6px*var(--u,1)) calc(10px*var(--u,1));font-size:calc(14px*var(--u,1));line-height:1.45;box-shadow:0 4px 12px #0003;display:none;max-width:calc(340px*var(--u,1));white-space:normal;z-index:5}
 #tip .k{color:var(--mut)}
 /* 縮放與跳轉按鈕：直排在右邊、垂直置中（R：全螢幕時滑鼠不用移到右下角） */
@@ -240,6 +245,8 @@ const COMPACT=new URLSearchParams(location.search).get("view")==="compact",O=OPT
 if(COMPACT)document.body.classList.add("compact");
 let DATA=null,LAST=null,PENDING_FOCUS=null,hlTimer=null;
 const $=id=>document.getElementById(id),sub=$("sub"),plot=$("plot"),scroll=$("scroll"),tip=$("tip"),legend=$("legend");
+legend.addEventListener("click",e=>{if(e.target.closest(".lgb")){legend.classList.toggle("open");e.target.closest(".lgb").setAttribute("aria-expanded",legend.classList.contains("open"))}});
+document.addEventListener("pointerdown",e=>{if(!legend.contains(e.target))legend.classList.remove("open")});
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function decisionMap(S){const m=new Map();(S.log||[]).forEach(e=>{if(e&&e.id!=null&&!m.has(e.id))m.set(e.id,e)});return m}
 function textOfFor(D){return n=>{if(n.src){const e=D.get(n.src);return e?(e.msg??""):(n.label||"（找不到決策 "+n.src+"）")}return n.label||""}}
@@ -303,7 +310,7 @@ function draw(){
   const first=!plot.querySelector("svg"),keep=[scroll.scrollLeft,scroll.scrollTop];
   plot.innerHTML=s+"</svg>";scroll.scrollLeft=keep[0];scroll.scrollTop=keep[1];
   if(first&&!PENDING_FOCUS)setTimeout(()=>jumpEnd(true,false),0);   // 一打開就對準最新的一步
-  legend.innerHTML=legendHtml();legend.hidden=false;
+  const lgOpen=legend.classList.contains("open");legend.className="mini"+(lgOpen?" open":"");legend.innerHTML=`<button class="lgb" type="button" aria-expanded="${lgOpen}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>圖例</button><div class="lgc">${legendHtml()}</div>`;legend.hidden=false;
   if(PENDING_FOCUS){const f=PENDING_FOCUS;PENDING_FOCUS=null;focusNode(f)}
   renderPanel();
 }

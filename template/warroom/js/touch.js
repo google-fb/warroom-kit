@@ -28,3 +28,9 @@ document.addEventListener("touchmove",e=>{
 },{passive:false});
 document.addEventListener("touchend",e=>{if(tp&&e.touches.length<2)tp=null});
 document.addEventListener("touchcancel",()=>{tp=null});
+
+/* 手機上齒輪選單：原本靠右對齊齒輪，齒輪不在最右邊時會超出左邊（R 12-20 截圖）→ 窄螢幕改成貼齊畫面左右 */
+document.getElementById("gearBtn").addEventListener("click",()=>{
+  const m=gear.querySelector(".menu");if(!m)return;
+  if(innerWidth<600){const r=gear.getBoundingClientRect();m.classList.add("menu-phone");m.style.top=(r.bottom+6)+"px"}
+  else{m.classList.remove("menu-phone");m.style.top=""}});
