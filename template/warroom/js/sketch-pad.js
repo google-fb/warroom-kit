@@ -13,7 +13,7 @@ const ic=n=>typeof icon==="function"?icon(n):"";
 function open(o){
   if(pad)pad.close(true);
   const S=root.SketchSVG;
-  let svg=S.parse(o.svg||"")||S.parse(S.blank());
+  let svg=S.parse(o.svg||"")||S.parse(innerWidth<600&&innerHeight>innerWidth?S.blank(800,1100):S.blank())   // 手機直向的新畫：直的紙;
   const ov=el("div","skpad");ov.setAttribute("role","dialog");ov.setAttribute("aria-label","手繪");
   const bar=el("div","skbar");
   const title=el("input","sktitle");title.value=o.title||"手繪";title.placeholder="標題";title.setAttribute("aria-label","標題");
@@ -21,8 +21,8 @@ function open(o){
   tools.innerHTML=
     `<span class="skgrp">${COLORS.map(([c,n],i)=>`<button class="skc${i?"":" on"}" data-c="${c}" title="${n}" aria-label="${n}" style="--c:${c}"></button>`).join("")}</span>`+
     `<span class="skgrp">${WIDTHS.map(([w,n],i)=>`<button class="skw${i===1?" on":""}" data-w="${w}" title="${n}" aria-label="${n}"><i style="height:${Math.min(w,10)}px"></i></button>`).join("")}</span>`+
-    `<span class="skgrp"><button class="skt on" data-t="pen" title="筆">${ic("pencil")} 筆</button><button class="skt" data-t="erase" title="橡皮擦：點或劃過哪一筆，就擦掉那一筆">${ic("x")} 橡皮擦</button></span>`+
-    `<span class="skgrp"><button class="ska" data-a="undo" title="復原">${ic("undo")} 復原</button><button class="ska" data-a="redo" title="重做"><span class="flip">${ic("undo")}</span> 重做</button><button class="ska" data-a="clear" title="全部擦掉">${ic("trash")} 清空</button></span>`;
+    `<span class="skgrp"><button class="skt on" data-t="pen" title="筆">${ic("pencil")}<span class="skl">筆</span></button><button class="skt" data-t="erase" title="橡皮擦：點或劃過哪一筆，就擦掉那一筆">${ic("x")}<span class="skl">橡皮擦</span></button></span>`+
+    `<span class="skgrp"><button class="ska" data-a="undo" title="復原">${ic("undo")}<span class="skl">復原</span></button><button class="ska" data-a="redo" title="重做"><span class="flip">${ic("undo")}</span><span class="skl">重做</span></button><button class="ska" data-a="clear" title="全部擦掉">${ic("trash")}<span class="skl">清空</span></button></span>`;
   const acts=el("div","skacts",`<button class="skcancel">取消</button><button class="sksave">${ic("check")} 存檔</button>`);
   bar.append(title,tools,acts);
   const stage=el("div","skstage");stage.appendChild(svg);
