@@ -88,7 +88,7 @@ description: 幫使用者架一套本機「戰情室」儀表板：在 127.0.0.1
 詳見 [references/pitfalls.md](references/pitfalls.md)。開發前務必讀過。
 
 1. **純標準函式庫**，不引入 npm 或 pip 套件。前端是傳統 `<script>`，共用全域變數，載入順序看 `index.html`（core → icons → md → sketch-svg → sketch-pad → sketch → layout → … → cards → links → lanpanel → main）。
-   新功能做成獨立模組：伺服器端一個 .py（例：`sketch.py`、`lan.py`），前端幾個小檔（例：手繪分成 `sketch-svg.js` SVG 工具、`sketch-pad.js` 畫板、`sketch.js` 接線），樣式放自己的 css；既有檔案只加幾行接線。
+   新功能做成獨立模組：伺服器端一個 .py（例：`sketch.py`、`lan.py`、`media.py`），前端幾個小檔（例：手繪分成 `sketch-svg.js` SVG 工具、`sketch-pad.js` 畫板、`sketch.js` 接線），樣式放自己的 css；既有檔案只加幾行接線。
 2. **不用 `confirm()`、`prompt()`、`alert()`**。內建瀏覽器窗格會自動取消它們，請改用頁面內的 `ask()`、`toast()`。
 3. **只用滑鼠也要能操作**。每個功能都要有按鈕，不要只做鍵盤快捷鍵。
 4. **在背景分頁測試**。使用者正看著同一個窗格，開新分頁測，測完關掉，不要改動使用者那一頁的捲動、折疊或縮放。

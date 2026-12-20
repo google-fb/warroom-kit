@@ -3,10 +3,10 @@
   const box=document.getElementById("wrLan");if(!box)return;
   let j;try{const r=await fetch("/api/lan",{cache:"no-store"});j=r.ok?await r.json():null}catch(e){j=null}
   if(!j||!j.on||j.remote||!j.url)return;
-  box.innerHTML=`<div class="wl-h">${icon("web")} 平板／手機（同一個 Wi-Fi）</div>`+
-    `<div class="wl-row"><span>網址</span><code>${esc(j.url)}</code><button type="button" class="wl-cp" data-v="${esc(j.url)}">複製</button></div>`+
-    `<div class="wl-row"><span>存取碼</span><code class="wl-code">${esc(j.code)}</code></div>`+
-    `<div class="wl-tip">平板打開網址、輸入存取碼就能用（記住 30 天）。</div>`;
+  const tip="同一個 Wi-Fi 的平板或手機：打開這個網址，輸入存取碼就能用（記住 30 天）。";
+  box.innerHTML=`<div class="wl-h">${icon("web")} 平板連線<button type="button" class="vinfo wl-i" aria-label="說明" data-tip="${esc(tip)}">${icon("info")}</button></div>`+
+    `<div class="wl-row"><code class="wl-url" title="${esc(j.url)}">${esc(j.url.replace(/^https?:\/\//,"").replace(/\/$/,""))}</code><button type="button" class="wl-cp" data-v="${esc(j.url)}" title="複製網址" aria-label="複製網址">${icon("copy")}</button></div>`+
+    `<div class="wl-row"><span>存取碼</span><code class="wl-code">${esc(j.code)}</code></div>`;
   box.hidden=false;
   box.addEventListener("click",async e=>{const b=e.target.closest(".wl-cp");if(!b)return;
     try{await navigator.clipboard.writeText(b.dataset.v);toast("已複製網址")}catch(err){toast("複製不了，請照著輸入")}});

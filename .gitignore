@@ -9,3 +9,5 @@ template/warroom/media/*
 *.tmp
 __pycache__/
 .DS_Store
+template/warroom/library/*
+!template/warroom/library/.gitkeep

@@ -59,3 +59,15 @@ tree.py move n3 n5 --to n9   # 改掛：把節點（連同底下）移到 n9 底
 3. 使用者拍板 → `wr decide`（有分岔就 `tree.py add/choose`）。
 4. 需要使用者決定 → `wr todo "…"`（會出現在「卡住／等你決定」）。
 5. 做完 → `wr done`。測試用的資料 → `wr clean`。
+
+## media.py（媒體庫 / media library）
+
+```bash
+python3 -B media.py list [關鍵字]      # 找檔案：名稱、標籤、描述、暱稱、來源都會比對
+python3 -B media.py path m3            # 印出檔案路徑
+python3 -B media.py add 檔案… --tags 圖,架構 --desc "暱稱：藍圖"   # 複製進媒體庫，來源資料夾自動記下
+python3 -B media.py todo               # 等 AI 標記的檔案（看過內容後用 set 寫回）
+python3 -B media.py set m3 --tags a,b --desc "…" --by AI
+python3 -B media.py scan               # 把直接搬進 library/ 的檔案登記進來
+```
+資料：`boards/_library.json`（全部專案共用）；檔案：`library/`；刪掉的檔案在 `library/.trash/`。

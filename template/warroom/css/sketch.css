@@ -28,12 +28,13 @@ body.skopen{overflow:hidden}
 .skstage svg{flex:none;background:#fff;box-shadow:0 1px 6px #0002;border-radius:.4rem}
 @media (max-width:820px){.skbar{gap:.4rem .5rem;padding:.45rem .5rem}.skpad .skt,.skpad .ska{padding:.2rem .45rem}.sktitle{flex-basis:100%;max-width:none}}
 
-/* 齒輪選單：平板／手機連線（js/lanpanel.js） */
-.wrlan{margin-top:.7rem;padding:.55rem .6rem;border:1px solid var(--line);border-radius:.5rem;font-size:.8rem}
-.wrlan .wl-h{font-weight:600;margin-bottom:.35rem;display:flex;align-items:center;gap:.3rem}
-.wrlan .wl-row{display:flex;align-items:center;gap:.45rem;margin:.2rem 0}
-.wrlan .wl-row span{color:var(--mut);min-width:3em}
-.wrlan code{font-size:.85rem;user-select:all}
-.wrlan .wl-code{font-size:1.05rem;letter-spacing:.12em;font-weight:600}
-.wrlan .wl-cp{font:inherit;font-size:.75rem;border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:.35rem;padding:.05rem .45rem;cursor:pointer;margin-left:auto}
-.wrlan .wl-tip{color:var(--mut);font-size:.72rem;margin-top:.3rem}
+/* 齒輪選單：平板連線（js/lanpanel.js）：精簡成兩行，說明收進 ⓘ */
+.wrlan{margin-top:.7rem;padding-top:.5rem;border-top:1px solid var(--line);font-size:.78rem}
+.wrlan .wl-h{display:flex;align-items:center;gap:.3rem;color:var(--mut);font-weight:600;margin-bottom:.25rem}
+.wrlan .vinfo.wl-i{position:static;width:1.05rem;height:1.05rem;margin-left:auto;padding:0;opacity:.8;cursor:pointer}
+.wrlan .wl-row{display:flex;align-items:center;gap:.4rem;margin:.15rem 0;min-height:1.6rem}
+.wrlan .wl-row span{color:var(--mut)}
+.wrlan code{font-size:.8rem;user-select:all;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.wrlan .wl-code{font-size:.95rem;letter-spacing:.14em;font-weight:600;margin-left:auto}
+.wrlan .wl-cp{margin-left:auto;border:0;background:transparent;color:var(--mut);border-radius:.35rem;width:1.6rem;height:1.6rem;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.wrlan .wl-cp:hover{background:var(--hover);color:var(--fg)}

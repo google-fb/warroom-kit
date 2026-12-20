@@ -25,6 +25,7 @@
 - 事件紀錄與決策編號，可搜尋；決策樹小工具（地層式，新的在上；同一層太多會自動換列，字不會縮到看不清）
 - 畫布：便利貼、圖片、架構圖、嵌入 HTML、元素連線、框選
 - 畫布上的 HTML 卡：按住滑鼠中鍵拖曳可移動畫布（滑鼠在網頁上也行），點一下才開始操作網頁，點卡片外面就恢復
+- 媒體庫（收件匣 → 媒體庫分頁）：把檔案拖進來（可以整個資料夾），加標籤和描述（可以寫暱稱），討論時說暱稱，AI 用 `python3 -B media.py list 暱稱` 找到檔案路徑，不必每次把檔案拖進對話。會記加入時間和來源資料夾；內容重複會問要跳過還是當新版本；大檔案建議直接搬進 `library/` 再按「掃描」；按「AI 標記」後，AI 用 `media.py todo` / `media.py set ID --tags … --desc …` 補標籤（只支援圖片和文字檔）；刪檔會移到 `library/.trash/`
 - 手繪（新增選單 → 手繪，頁面或畫布都可以）：像簽名板，有顏色、粗細、橡皮擦、復原；存成 SVG。卡片上的鉛筆可以接著畫；AI 直接改 SVG 檔（`python3 -B sketch.py path ID` 查路徑），畫面會自動更新
 - 平板／手機：用 `--lan` 啟動後，同一個 Wi-Fi 的裝置輸入存取碼就能用，觸控筆、手指都能畫
 - 點 Markdown 或收件匣裡的連結不會離開戰情室：本機網頁開在戰情室裡的視窗，外部網站用電腦的預設瀏覽器開新分頁（內建瀏覽器窗格不讓網頁自己開新分頁）
@@ -74,6 +75,7 @@ In long AI sessions — especially voice calls — it is easy to lose track of w
 - Searchable event log with numbered decisions; decision-tree widget (newest on top; wide levels wrap into rows so text stays readable)
 - Canvas: sticky notes, images, architecture graph, embedded HTML, links between items, box select
 - HTML cards on the canvas: hold the middle button and drag to pan even over a web page; click once to interact with the page, click outside to stop
+- Media library (inbox → Media tab): drop files or whole folders, add tags and a description (nicknames welcome). Say the nickname in chat and the AI finds the path with `python3 -B media.py list <nickname>`, so files never have to be dragged into the conversation. It records when each file was added and where it came from; identical content asks skip or new version; big files are best moved into `library/` and picked up with Scan; after "AI tag" the AI fills tags with `media.py todo` / `media.py set ID --tags … --desc …` (images and text only); deleting a file moves it to `library/.trash/`
 - Sketch (add menu → Sketch, on the page or the canvas): a signature-pad style drawing board with colors, widths, eraser and undo, saved as SVG. The pencil on the card reopens it; an AI can edit the SVG file directly (`python3 -B sketch.py path ID`) and the board refreshes by itself
 - Tablets and phones: start with `--lan` and devices on the same Wi-Fi can join with an access code; draw with a finger or stylus
 - Links in Markdown and the inbox never navigate the board away: local pages open in an in-board viewer, external sites open in a new tab of the computer's default browser (embedded browser panes may refuse new tabs)
@@ -104,6 +106,6 @@ Once it runs, add a short project skill so any other session can say "use the wa
 
 ---
 
-目前版本 v0.2.0（顯示在齒輪選單最下面，改 `js/core.js` 的 `WR_VERSION`）· Current version v0.2.0 (`WR_VERSION` in `js/core.js`)
+目前版本 v0.3.0（顯示在齒輪選單最下面，改 `js/core.js` 的 `WR_VERSION`）· Current version v0.3.0 (`WR_VERSION` in `js/core.js`)
 
 MIT License · 授權：MIT

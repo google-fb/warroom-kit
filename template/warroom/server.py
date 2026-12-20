@@ -23,6 +23,7 @@ import wr  # noqa: E402  same folder; shares load/save/apply
 import inbox  # noqa: E402  全站收件匣（boards/_inbox.json）；CLI 也用同一份邏輯
 import sketch  # noqa: E402  手繪（SVG 存檔、清理、AI 改檔後自動更新）
 import lan  # noqa: E402  內網模式（--lan）：其他裝置要存取碼
+import media  # noqa: E402  媒體庫（boards/_library.json＋library/ 資料夾）
 
 
 def api(op, board=None):
@@ -262,6 +263,8 @@ class H(BaseHTTPRequestHandler):
         board = q.get("b", [None])[0]
         if self.path.split("?")[0] == "/api/sketch":
             return self._sketch(board)
+        if self.path.split("?")[0].startswith("/api/library"):
+            return self._library(q)
         if self.path.startswith("/api/upload"):
             try:
                 n = int(self.headers.get("Content-Length", "0"))
@@ -286,6 +289,37 @@ class H(BaseHTTPRequestHandler):
         if isinstance(ok, dict):
             return self._send(200, json.dumps(ok), "application/json")
         self._send(200 if ok else 400, "ok" if ok else "bad op", "text/plain")
+
+    def _library(self, q):
+        """媒體庫：/api/library/upload（檔案本體）、/api/library/open（在 Mac 上打開）、/api/library（JSON 動作）。"""
+        p = self.path.split("?")[0]
+        try:
+            n = int(self.headers.get("Content-Length", "0"))
+            if p == "/api/library/upload":
+                def u8(v):   # 沒有 %-編碼的中文（例如 curl）會被當成 latin-1 讀進來，轉回 UTF-8
+                    try:
+                        return v.encode("latin-1").decode("utf-8")
+                    except (UnicodeEncodeError, UnicodeDecodeError):
+                        return v
+                q = {k: [u8(x) for x in v] for k, v in q.items()}
+                r = media.receive(self.rfile, n, q.get("name", ["file"])[0], q.get("source", [""])[0],
+                                  q.get("mode", ["new"])[0], q.get("id", [None])[0])
+            else:
+                if n > 256 * 1024:
+                    raise ValueError("送出的資料太大")
+                o = json.loads(self.rfile.read(n).decode("utf-8"))
+                if p == "/api/library/open":
+                    if not lan.is_loopback(self.client_address[0]):
+                        raise ValueError("只有這台電腦能打開檔案")
+                    media.open_file(str(o.get("id", "")))
+                    r = {"ok": True}
+                elif p == "/api/library":
+                    r = media.api(o)
+                else:
+                    return self._send(404, "not found", "text/plain")
+        except (Exception, SystemExit) as e:
+            return self._send(400, str(e), "text/plain; charset=utf-8")
+        return self._send(200, json.dumps(r, ensure_ascii=False), "application/json; charset=utf-8")
 
     def _sketch(self, board):
         """手繪存檔：{act:"new", to, title, svg} 新增；{act:"save", where, id, svg, title?} 改同一個檔案。"""
@@ -407,6 +441,23 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, body, "application/json; charset=utf-8")
         if path == "/inbox":
             return self._send(200, read_inbox(), "application/json; charset=utf-8")
+        if path == "/library":
+            return self._send(200, media.read_public(), "application/json; charset=utf-8")
+        if path.startswith("/libthumb/"):   # 媒體庫縮圖：只給點陣圖，不讓瀏覽器猜型別
+            try:
+                fp, ctype = media.thumb_path(os.path.basename(path))
+            except ValueError:
+                return self._send(404, "not found", "text/plain")
+            with open(fp, "rb") as f:
+                b = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(b)))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            self.wfile.write(b)
+            return
         if path == "/state":
             return self._send(200, read_state(board), "application/json; charset=utf-8")
         if path == "/events":
@@ -414,7 +465,7 @@ class H(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "text/event-stream")
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
-            last, ilast, beat = None, None, time.time()
+            last, ilast, llast, beat = None, None, None, time.time()
             try:
                 while True:
                     m = mtime(board)
@@ -429,6 +480,12 @@ class H(BaseHTTPRequestHandler):
                         ilast = im
                         data = read_inbox().replace("\n", " ")
                         self.wfile.write(("event: inbox\ndata: " + data + "\n\n").encode("utf-8"))
+                        self.wfile.flush()
+                        beat = time.time()
+                    lm = media.mtime()
+                    if lm != llast:   # 媒體庫另外送（event: library）
+                        llast = lm
+                        self.wfile.write(("event: library\ndata: " + media.read_public().replace("\n", " ") + "\n\n").encode("utf-8"))
                         self.wfile.flush()
                         beat = time.time()
                     elif time.time() - beat > 15:
